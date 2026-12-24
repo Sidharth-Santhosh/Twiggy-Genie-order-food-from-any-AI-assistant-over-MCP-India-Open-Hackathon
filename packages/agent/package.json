@@ -1,0 +1,18 @@
+{
+  "name": "@twiggy/agent",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@twiggy/commerce": "*",
+    "@twiggy/database": "*",
+    "@twiggy/safety-engine": "*",
+    "@twiggy/shared": "*",
+    "groq-sdk": "^0.15.0",
+    "zod": "^3.24.2"
+  }
+}

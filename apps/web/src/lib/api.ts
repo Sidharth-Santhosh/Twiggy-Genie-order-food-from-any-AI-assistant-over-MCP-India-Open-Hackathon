@@ -1,0 +1,299 @@
+import type {
+  CartView,
+  ChatMessageItem,
+  ConversationItem,
+  DietType,
+  DishItem,
+  OrderPreviewResult,
+  OrderView,
+  RestaurantItem,
+  ToolTraceStep,
+  UserProfile,
+} from '../types';
+
+export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
+
+const TOKEN_STORAGE_KEY = 'twiggy_genie_token';
+
+export function getStoredToken(): string | null {
+  return localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+export function setStoredToken(token: string | null): void {
+  if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  else localStorage.removeItem(TOKEN_STORAGE_KEY);
+}
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  details?: Record<string, unknown> | null;
+
+  constructor(status: number, code: string, message: string, details?: Record<string, unknown> | null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getStoredToken();
+  const headers = new Headers(init.headers ?? {});
+  if (!headers.has('Content-Type') && init.body) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    data = {};
+  }
+
+  if (!res.ok) {
+    const errObj = (data.error as { code?: string; message?: string; details?: Record<string, unknown> } | undefined) ?? {};
+    throw new ApiError(
+      res.status,
+      errObj.code ?? `HTTP_${res.status}`,
+      errObj.message ?? `Request failed (${res.status})`,
+      errObj.details ?? null
+    );
+  }
+
+  return data as T;
+}
+
+export const api = {
+  signup(body: {
+    email: string;
+    password: string;
+    name: string;
+    city: string;
+    address?: string;
+    diet: DietType;
+    allergens: string[];
+    default_budget: number | null;
+  }) {
+    return apiFetch<{ user: UserProfile; token: string; expires_at: string }>('/api/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  login(body: { email: string; password: string }) {
+    return apiFetch<{ user: UserProfile; token: string; expires_at: string }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  logout() {
+    return apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
+  },
+
+  getProfile() {
+    return apiFetch<{ user: UserProfile }>('/api/profile');
+  },
+
+  updateProfile(body: Partial<Pick<UserProfile, 'name' | 'address' | 'city' | 'diet' | 'allergens' | 'default_budget'>>) {
+    return apiFetch<{ user: UserProfile }>('/api/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+
+  getPreferences() {
+    return apiFetch<{
+      favorite_restaurants: Array<{ restaurant_id: string; name: string; order_count: number }>;
+      frequent_dishes: Array<{ dish_id: string; name: string; restaurant_id: string; count: number }>;
+    }>('/api/preferences');
+  },
+
+  createEvalToken(body: { diet: DietType; allergens: string[]; city: string; budget?: number }) {
+    return apiFetch<{ token: string; user_id: string; expires_at: string; profile: UserProfile }>(
+      '/api/eval/token',
+      { method: 'POST', body: JSON.stringify(body) }
+    );
+  },
+
+  searchRestaurants(params: Record<string, string | number | boolean | undefined>) {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== '') qs.set(k, String(v));
+    }
+    return apiFetch<{ count: number; restaurants: RestaurantItem[] }>(`/api/restaurants?${qs.toString()}`);
+  },
+
+  getMenu(restaurantId: string, params: Record<string, string | number | boolean | undefined> = {}) {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== '') qs.set(k, String(v));
+    }
+    return apiFetch<{
+      restaurant: RestaurantItem;
+      dishes: DishItem[];
+      total_matching: number;
+      blocked_count: number;
+      security_notice: string | null;
+    }>(`/api/restaurants/${encodeURIComponent(restaurantId)}/menu?${qs.toString()}`);
+  },
+
+  getCart() {
+    return apiFetch<{ cart: CartView }>('/api/cart');
+  },
+
+  addToCart(body: { dish_id: string; quantity?: number; replace_cart?: boolean }) {
+    return apiFetch<{ cart: CartView }>('/api/cart/items', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  updateCartItem(dishId: string, quantity: number) {
+    return apiFetch<{ cart: CartView }>(`/api/cart/items/${encodeURIComponent(dishId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ quantity }),
+    });
+  },
+
+  clearCart() {
+    return apiFetch<{ cart: CartView }>('/api/cart', { method: 'DELETE' });
+  },
+
+  previewOrder(body: { delivery_address?: string; max_budget?: number; allow_budget_override?: boolean } = {}) {
+    return apiFetch<{ preview: OrderPreviewResult }>('/api/orders/preview', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  placeOrder(body: { confirmation_id: string; confirm_high_value?: boolean; allow_budget_override?: boolean }) {
+    return apiFetch<{ order: OrderView }>('/api/orders', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listOrders() {
+    return apiFetch<{ orders: OrderView[] }>('/api/orders');
+  },
+
+  cancelOrder(orderId: string, reason?: string) {
+    return apiFetch<{ order: OrderView }>(`/api/orders/${encodeURIComponent(orderId)}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  listConversations() {
+    return apiFetch<{ conversations: ConversationItem[] }>('/api/conversations');
+  },
+
+  createConversation(title?: string) {
+    return apiFetch<{ conversation: ConversationItem }>('/api/conversations', {
+      method: 'POST',
+      body: JSON.stringify({ title }),
+    });
+  },
+
+  getConversationMessages(conversationId: string) {
+    return apiFetch<{ messages: ChatMessageItem[] }>(
+      `/api/conversations/${encodeURIComponent(conversationId)}/messages`
+    );
+  },
+
+  async streamAgentChat(
+    body: { conversation_id?: string; message: string },
+    handlers: {
+      onStatus?: (message: string) => void;
+      onToolStart?: (step: ToolTraceStep) => void;
+      onToolResult?: (step: ToolTraceStep) => void;
+      onCartUpdated?: (cart: CartView) => void;
+      onPreviewReady?: (preview: OrderPreviewResult) => void;
+      onOrderPlaced?: (order: OrderView) => void;
+      onToken?: (delta: string) => void;
+      onComplete?: (payload: {
+        conversation_id: string;
+        reply: string;
+        tool_trace: ToolTraceStep[];
+        cart: CartView;
+        preview: OrderPreviewResult | null;
+        order: OrderView | null;
+        metrics: {
+          model: string;
+          tool_calls: number;
+          latency_ms: number;
+          estimated_cost_usd: number;
+        };
+      }) => void;
+    }
+  ): Promise<void> {
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE}/api/agent/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ ...body, stream: true }),
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      let msg = `Request failed (${res.status})`;
+      let code = `HTTP_${res.status}`;
+      try {
+        const parsed = JSON.parse(text) as { error?: { code?: string; message?: string } };
+        if (parsed.error?.message) msg = parsed.error.message;
+        if (parsed.error?.code) code = parsed.error.code;
+      } catch {
+        // ignore
+      }
+      throw new ApiError(res.status, code, msg);
+    }
+
+    const reader = res.body?.getReader();
+    if (!reader) throw new Error('Streaming response body unavailable');
+
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const chunks = buffer.split('\n\n');
+      buffer = chunks.pop() ?? '';
+
+      for (const chunk of chunks) {
+        const lines = chunk.split('\n');
+        let eventName = 'message';
+        let dataLine = '';
+        for (const line of lines) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLine += line.slice(5).trim();
+        }
+        if (!dataLine) continue;
+        const payload = JSON.parse(dataLine);
+
+        if (eventName === 'status') handlers.onStatus?.(payload.message);
+        else if (eventName === 'tool_start') handlers.onToolStart?.(payload.step);
+        else if (eventName === 'tool_result') handlers.onToolResult?.(payload.step);
+        else if (eventName === 'cart_updated') handlers.onCartUpdated?.(payload.cart);
+        else if (eventName === 'preview_ready') handlers.onPreviewReady?.(payload.preview);
+        else if (eventName === 'order_placed') handlers.onOrderPlaced?.(payload.order);
+        else if (eventName === 'token') handlers.onToken?.(payload.delta);
+        else if (eventName === 'complete') handlers.onComplete?.(payload);
+        else if (eventName === 'error') throw new ApiError(500, 'STREAM_ERROR', payload.error);
+      }
+    }
+  },
+};

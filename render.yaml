@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build --workspace=@twiggy/shared && npm run build --workspace=@twiggy/database && npm run build --workspace=@twiggy/safety-engine && npm run build --workspace=@twiggy/commerce && npm run build --workspace=@twiggy/mcp && npm run build --workspace=@twiggy/agent && npm run build --workspace=@twiggy/api
+    startCommand: node apps/api/dist/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: START_API_SERVER
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: web
+    name: twiggy-genie-mcp
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build --workspace=@twiggy/shared && npm run build --workspace=@twiggy/database && npm run build --workspace=@twiggy/safety-engine && npm run build --workspace=@twiggy/commerce && npm run build --workspace=@twiggy/mcp && npm run build --workspace=@twiggy/mcp-server
+    startCommand: node apps/mcp-server/dist/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: START_MCP_SERVER
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false

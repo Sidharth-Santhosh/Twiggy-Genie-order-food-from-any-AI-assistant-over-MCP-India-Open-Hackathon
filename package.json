@@ -1,0 +1,25 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Twiggy Genie — Agentic AI Food Commerce Platform over MCP",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@twiggy/shared && npm run build --workspace=@twiggy/database && npm run build --workspace=@twiggy/safety-engine && npm run build --workspace=@twiggy/commerce && npm run build --workspace=@twiggy/mcp && npm run build --workspace=@twiggy/agent && npm run build --workspace=@twiggy/api && npm run build --workspace=@twiggy/mcp-server && npm run build --workspace=@twiggy/web",
+    "dev:api": "npm run dev --workspace=@twiggy/api",
+    "dev:mcp": "npm run dev --workspace=@twiggy/mcp-server",
+    "dev:web": "npm run dev --workspace=@twiggy/web",
+    "db:migrate": "tsx scripts/import-dataset/migrate.ts",
+    "db:import": "tsx scripts/import-dataset/import.ts",
+    "test": "tsx --test tests/commerce-safety.test.ts tests/mcp-e2e.test.ts tests/adversarial-api.test.ts tests/agent-mock.test.ts",
+    "eval": "tsx scripts/evaluation/run-eval.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
