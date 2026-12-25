@@ -75,10 +75,10 @@ export function OrdersPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold text-[#FAF8F3]">
-            Orders & Simulated Delivery Tracker
+            Your Orders & Live Delivery
           </h1>
           <p className="mt-1 text-sm text-slate-300">
-            Deterministic status simulator pushed live over Server-Sent Events (SSE).
+            Real-time delivery updates streamed directly to your browser.
           </p>
         </div>
 
@@ -90,7 +90,7 @@ export function OrdersPage() {
           }`}
         >
           <Radio className="h-3.5 w-3.5" />
-          {sseConnected ? 'Live SSE Simulator Connected' : 'Polling / Reconnecting'}
+          {sseConnected ? 'Live Updates Active' : 'Connecting...'}
         </div>
       </div>
 
@@ -139,7 +139,7 @@ export function OrdersPage() {
                         {order.status}
                       </span>
                       <span className="rounded bg-slate-200 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700">
-                        SIMULATED TRACKING
+                        SIMULATED PROGRESS
                       </span>
                     </div>
                     <h2 className="mt-1.5 font-display text-lg font-bold">

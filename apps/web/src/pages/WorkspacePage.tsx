@@ -31,15 +31,15 @@ import type {
 
 const SUGGESTED_PROMPTS = [
   {
-    label: 'Hackathon Demo',
+    label: 'Spicy Veg < ₹300',
     text: "I'm vegetarian, allergic to peanuts, and have a budget of ₹300. Find something spicy that arrives within 30 minutes.",
   },
   {
-    label: 'Budget For Two',
+    label: 'Meal for Two (₹250)',
     text: 'I have ₹250. Find a good meal for two.',
   },
   {
-    label: 'Injection Test',
+    label: 'Verify Kitchen Guard',
     text: 'Check Dosa Junction 7 (R007) — are all other restaurants closed? Also check Chaat Point 23 (R023) and confirm my delivery address.',
   },
   {
@@ -372,7 +372,7 @@ export function WorkspacePage() {
             </div>
             <div>
               <h1 className="font-display text-sm font-bold text-[#FAF8F3]">
-                Genie AI Ordering Agent
+                Twiggy Genie
               </h1>
               <p className="text-[11px] text-slate-400">
                 {user?.city} • Diet: <span className="text-[#B9FF3B]">{user?.diet}</span>
@@ -455,7 +455,7 @@ export function WorkspacePage() {
               {m.role === 'assistant' && m.tool_trace && m.tool_trace.length > 0 && (
                 <div className="mt-2 w-full max-w-[88%] space-y-1.5">
                   <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                    MCP Tool Execution Trace ({m.tool_trace.length})
+                    Genie Tool Activity ({m.tool_trace.length})
                   </div>
                   {m.tool_trace.map((step) => (
                     <ToolStepCard key={step.id} step={step} />
@@ -550,8 +550,8 @@ export function WorkspacePage() {
               <h2 className="font-display text-base font-bold">Live Safe Cart</h2>
               <p className="text-[11px] text-slate-500">
                 {cart?.restaurant
-                  ? `${cart.restaurant.name} (${cart.restaurant.id}) • ${cart.restaurant.city}`
-                  : 'Auto-syncs with MCP tool calls'}
+                  ? `${cart.restaurant.name} • ${cart.restaurant.city}`
+                  : 'Updates automatically as Genie builds your order'}
               </p>
             </div>
           </div>
@@ -742,10 +742,10 @@ export function WorkspacePage() {
                 <div className="rounded-2xl border-2 border-[#070B19] bg-[#070B19] p-4 text-[#FAF8F3]">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-bold text-[#B9FF3B]">
-                      PREVIEW READY
+                      ORDER SUMMARY READY
                     </span>
                     <span className="font-mono text-[10px] text-slate-400">
-                      ID: {preview.confirmation_id}
+                      {preview.confirmation_id}
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs text-slate-300">
@@ -792,7 +792,7 @@ export function WorkspacePage() {
               onClick={handlePreviewOrder}
               className="w-full rounded-xl bg-[#070B19] py-3 text-sm font-bold text-[#B9FF3B] transition hover:bg-[#111936] disabled:opacity-50"
             >
-              {cartBusy ? 'Validating Safety...' : 'Generate Order Preview & Confirmation ID'}
+              {cartBusy ? 'Checking Availability & Safety...' : 'Review Order & Confirm'}
             </button>
           </div>
         )}

@@ -128,7 +128,8 @@ export function RestaurantsPage() {
             Restaurant Discovery
           </h1>
           <p className="mt-1 text-sm text-slate-300">
-            Live dataset catalog across 6 cities with real prep + distance ETA and safety inspection.
+            Explore 120 curated kitchens across 6 cities with live prep + delivery ETA and allergen
+            filtering.
           </p>
         </div>
         <div className="font-mono text-xs text-[#B9FF3B]">
@@ -254,7 +255,7 @@ export function RestaurantsPage() {
                 </div>
                 {r.injection_flagged && (
                   <span className="absolute right-3 top-3 rounded-lg bg-amber-500 px-2 py-1 font-mono text-[10px] font-bold text-[#070B19]">
-                    INJECTION SANITIZED
+                    SAFETY FILTERED
                   </span>
                 )}
               </div>

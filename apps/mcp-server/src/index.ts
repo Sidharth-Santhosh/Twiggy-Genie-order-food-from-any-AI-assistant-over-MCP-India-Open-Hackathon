@@ -1,8 +1,13 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import { getDatabase, runMigrations } from '@twiggy/database';
 import { createTwiggyMcpRouter } from '@twiggy/mcp';
+
+const __mcpDir = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__mcpDir, '../../../.env') });
 
 export async function createStandaloneMcpApp() {
   const db = getDatabase();

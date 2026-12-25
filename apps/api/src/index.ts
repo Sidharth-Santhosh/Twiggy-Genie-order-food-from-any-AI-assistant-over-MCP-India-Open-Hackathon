@@ -1,5 +1,7 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
@@ -8,6 +10,10 @@ import { getDatabase, importDataset, runMigrations } from '@twiggy/database';
 import { createTwiggyMcpRouter } from '@twiggy/mcp';
 import { errorHandler } from './middleware.js';
 import { createApiRouter } from './routes.js';
+
+const __apiDir = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__apiDir, '../../..');
+dotenv.config({ path: path.join(REPO_ROOT, '.env') });
 
 export async function createApiApp(options?: { skipAutoSeed?: boolean }) {
   const db = getDatabase();
@@ -18,7 +24,14 @@ export async function createApiApp(options?: { skipAutoSeed?: boolean }) {
       'SELECT COUNT(*) AS count FROM restaurants'
     );
     if (Number(countRes.rows[0]?.count ?? 0) === 0) {
-      const datasetDir = path.resolve(process.cwd(), 'data/twiggy_genie_v1');
+      const candidates = [
+        path.resolve(process.cwd(), 'data/twiggy_genie_v1'),
+        path.resolve(REPO_ROOT, 'data/twiggy_genie_v1'),
+      ];
+      const datasetDir = candidates.find((p) => fs.existsSync(p));
+      if (!datasetDir) {
+        throw new Error(`Dataset directory not found in ${candidates.join(' or ')}`);
+      }
       const seeded = await importDataset(db, datasetDir);
       console.log(
         `Auto-seeded dataset (${db.mode}): ${seeded.restaurantCount} restaurants, ${seeded.dishCount} dishes.`

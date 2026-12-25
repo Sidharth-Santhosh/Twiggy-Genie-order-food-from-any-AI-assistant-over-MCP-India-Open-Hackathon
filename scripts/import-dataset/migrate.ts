@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { closeDatabase, getDatabase, runMigrations } from '@twiggy/database';
 
 async function main() {

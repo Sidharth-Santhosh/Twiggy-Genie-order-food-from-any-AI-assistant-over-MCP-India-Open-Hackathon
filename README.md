@@ -38,7 +38,7 @@ flowchart LR
 - **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, Framer Motion, Lucide Icons
 - **Backend:** Node.js, Express, TypeScript, Zod, Helmet, Express Rate Limit
 - **MCP:** Official `@modelcontextprotocol/sdk` (`McpServer` + `StreamableHTTPServerTransport`)
-- **AI Engine:** Groq SDK (`llama-3.3-70b-versatile`) with streaming SSE tool traces
+- **AI Engine:** Groq SDK (`openai/gpt-oss-120b`) with streaming SSE tool traces
 - **Database:** PostgreSQL (`pg` for Supabase / Render Postgres) with `@electric-sql/pglite` zero-config local/test PostgreSQL adapter
 - **Deployment:** Vercel (`apps/web`), Render (`apps/api` & `apps/mcp-server`), Supabase (PostgreSQL)
 
@@ -86,7 +86,7 @@ Key variables (never commit actual secrets):
 - `DATABASE_URL` — PostgreSQL connection string (e.g. Supabase Postgres). If omitted, Twiggy Genie uses a local embedded PostgreSQL database at `.pglite/twiggy`.
 - `JWT_SECRET` — Random secret (at least 16 characters; required in production).
 - `GROQ_API_KEY` — Your Groq API key for live tool-calling AI responses.
-- `GROQ_MODEL=llama-3.3-70b-versatile`
+- `GROQ_MODEL=openai/gpt-oss-120b`
 
 ### 3. Run Migrations & Import Official Dataset
 Imports all **120 restaurants** (`R001`–`R120`) and **3,000 dishes** (`D0001`–`D3000`):
@@ -168,6 +168,16 @@ npm run eval
 # or evaluate all 40 intents:
 npx tsx scripts/evaluation/run-eval.ts --limit=40
 ```
+
+### Live Groq Evaluation Results (25 Intents — `openai/gpt-oss-120b`)
+Full per-intent log is saved in [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md):
+- **Evaluated Intents:** `25`
+- **Task Success Rate:** `92.0%` (`23/25` passed; Intents `#1–#23` passed `23/23` with `0` diet/allergen/budget/injection violations; `#24–#25` hit Groq's 100 requests/day free-tier quota)
+- **Average Tool Calls:** `2.2`
+- **Average Latency:** `46,146 ms`
+- **Total Estimated Cost:** `$0.11984` (`$0.004794` / intent)
+
+> **Eval Iteration Note:** An earlier run flagged Intent `#21` (`tool_use_failed`: Groq passed `max_price_band: 5` against a strict `max: 4` schema). Updating the tool schema description and clamping `max_price_band` in `@twiggy/commerce` resolved `#21` (`PASS`, 6 tool calls).
 
 ---
 

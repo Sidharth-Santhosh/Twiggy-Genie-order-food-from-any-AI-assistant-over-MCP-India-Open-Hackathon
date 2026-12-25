@@ -12,8 +12,17 @@ export const MCP_TOOL_DEFINITIONS: ChatCompletionTool[] = [
         properties: {
           city: { type: 'string', description: 'City name (defaults to user profile city).' },
           cuisine: { type: 'string', description: 'Cuisine filter e.g. South Indian, Chinese, Biryani, Desserts, North Indian, Healthy, Street Food, Seafood.' },
-          query: { type: 'string', description: 'Search keyword against restaurant name, cuisine, or dish names.' },
-          max_price_band: { type: 'integer', minimum: 1, maximum: 4 },
+          query: {
+            type: 'string',
+            description:
+              'Specific dish, ingredient, or restaurant name (e.g. "biryani", "dosa", "paneer", "gulab jamun"). Do NOT pass generic meal-time words like "lunch", "dinner", or "food".',
+          },
+          max_price_band: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 5,
+            description: 'Optional restaurant price tier (1=budget to 4=premium). Prefer max_dish_price for rupee caps.',
+          },
           min_rating: { type: 'number', minimum: 1, maximum: 5 },
           max_eta_minutes: { type: 'integer', minimum: 5 },
           only_open: { type: 'boolean', description: 'Default true. Set false only if checking why a restaurant is unavailable.' },

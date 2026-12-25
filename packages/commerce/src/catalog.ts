@@ -57,7 +57,7 @@ export async function searchRestaurants(
   }
   if (params.max_price_band != null) {
     conditions.push(`r.price_band <= $${idx}`);
-    values.push(params.max_price_band);
+    values.push(Math.min(4, Math.max(1, Math.round(params.max_price_band))));
     idx++;
   }
   if (params.min_rating != null) {

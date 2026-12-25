@@ -82,24 +82,24 @@ export function AuthPage() {
         <div className="flex flex-col justify-center lg:col-span-5">
           <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#B9FF3B]/30 bg-[#B9FF3B]/10 px-3 py-1 text-xs font-medium text-[#B9FF3B]">
             <ShieldCheck className="h-3.5 w-3.5" />
-            Per-User Safety Isolation
+            Personalized Food Safety
           </span>
           <h1 className="mt-4 font-display text-3xl font-bold text-[#FAF8F3]">
-            Your Safety Profile Powers Every Tool Call
+            Your Taste & Safety Profile
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-slate-300">
-            Your dietary classification, allergen exclusions, city coordinates, and budget cap are
-            bound directly to your Bearer token across both the Web Workspace and Remote MCP.
+            Save your dietary preference, allergies, delivery neighborhood, and budget once—Genie
+            enforces them automatically on every recommendation and order.
           </p>
 
           <div className="mt-6 rounded-2xl border border-[#B9FF3B]/30 bg-[#0E162E] p-5">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#B9FF3B]">
               <Sparkles className="h-4 w-4" />
-              Hackathon Live Judge Session
+              Try Instant Demo Account
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-              Creates a fresh isolated user via <code className="text-[#B9FF3B]">POST /api/eval/token</code>{' '}
-              with Vegetarian diet, Peanut allergy, Bengaluru location, and ₹300 budget.
+              Jump straight in with a preconfigured Vegetarian, Peanut-Free profile in Bengaluru
+              with a ₹300 meal budget.
             </p>
             <button
               type="button"
@@ -107,7 +107,7 @@ export function AuthPage() {
               disabled={submitting}
               className="mt-4 w-full rounded-xl bg-[#B9FF3B] px-4 py-2.5 text-sm font-bold text-[#070B19] transition hover:bg-[#c8ff66] disabled:opacity-60"
             >
-              Launch Instant Demo Session
+              Start Instant Demo
             </button>
           </div>
         </div>

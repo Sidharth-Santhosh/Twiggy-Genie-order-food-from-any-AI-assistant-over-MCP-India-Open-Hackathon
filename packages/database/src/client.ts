@@ -1,7 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Pool, type PoolClient } from 'pg';
 import { PGlite } from '@electric-sql/pglite';
+
+const __dbDir = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dbDir, '../../..');
 
 export interface QueryResult<T = Record<string, unknown>> {
   rows: T[];
@@ -118,7 +122,7 @@ export function createDatabase(databaseUrl?: string): DatabaseClient {
 
   const localDir = url.startsWith('pglite://')
     ? url.replace('pglite://', '')
-    : path.resolve(process.cwd(), '.pglite/twiggy');
+    : path.resolve(REPO_ROOT, '.pglite/twiggy');
 
   return createPgliteClient(localDir);
 }

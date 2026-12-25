@@ -86,7 +86,7 @@ export interface RunGenieAgentParams {
 
 export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentRunResult> {
   const startMs = Date.now();
-  const model = params.model ?? process.env.GROQ_MODEL?.trim() ?? 'llama-3.3-70b-versatile';
+  const model = params.model ?? process.env.GROQ_MODEL?.trim() ?? 'openai/gpt-oss-120b';
   const apiKey = process.env.GROQ_API_KEY?.trim();
 
   if (!params.groqClient && !apiKey) {
@@ -97,7 +97,12 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
     );
   }
 
-  const groq = params.groqClient ?? new Groq({ apiKey });
+  const groq =
+    params.groqClient ??
+    new Groq({
+      apiKey,
+      fetch: globalThis.fetch as unknown as NonNullable<ConstructorParameters<typeof Groq>[0]>['fetch'],
+    });
   const initialCart = await viewCart(params.db, params.user);
   const preferences = await getUserOrderPreferences(params.db, params.user.id);
 
@@ -132,14 +137,26 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
   const MAX_ITERATIONS = 8;
 
   for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
-    const completion = await groq.chat.completions.create({
-      model,
-      messages,
-      tools: MCP_TOOL_DEFINITIONS,
-      tool_choice: 'auto',
-      temperature: 0.2,
-      max_tokens: 1400,
-    });
+    let completion;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        completion = await groq.chat.completions.create({
+          model,
+          messages,
+          tools: MCP_TOOL_DEFINITIONS,
+          tool_choice: 'auto',
+          temperature: 0.2,
+          max_tokens: 1400,
+        });
+        break;
+      } catch (err) {
+        const status = (err as { status?: number })?.status;
+        const isRetryable = status === 429 || (status !== undefined && status >= 500) || status === undefined;
+        if (!isRetryable || attempt === 2) throw err;
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      }
+    }
+    if (!completion) break;
 
     totalPromptTokens += completion.usage?.prompt_tokens ?? 0;
     totalCompletionTokens += completion.usage?.completion_tokens ?? 0;
@@ -218,7 +235,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
                 },
                 total_matching: menu.total_matching,
                 blocked_count: menu.blocked_count,
-                dishes: menu.dishes.slice(0, 25).map((d) => ({
+                dishes: menu.dishes.slice(0, 15).map((d) => ({
                   id: d.id,
                   name: d.name,
                   veg_type: d.veg_type,
@@ -226,7 +243,6 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
                   spice_level: d.spice_level,
                   allergens: d.allergens,
                   price: d.price,
-                  prep_minutes: d.prep_minutes,
                   eta_minutes: d.eta_minutes,
                   rating: d.rating,
                   is_safe_for_user: d.is_safe_for_user,
