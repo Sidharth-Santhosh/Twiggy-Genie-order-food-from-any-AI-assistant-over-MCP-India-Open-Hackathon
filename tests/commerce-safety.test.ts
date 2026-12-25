@@ -10,6 +10,7 @@ import {
   createEvalUserAndToken,
   getMenu,
   loginUser,
+  loginWithSupabaseToken,
   logoutToken,
   placeOrder,
   previewOrder,
@@ -256,5 +257,46 @@ describe('Twiggy Commerce & Safety Engine', () => {
 
     const searched = await searchRestaurants(db, userA.profile, { city: 'Bengaluru', limit: 5 });
     assert.ok(searched.length > 0);
+  });
+
+  it('verifies Supabase Google OAuth tokens and creates/reuses isolated users', async () => {
+    const prevUrl = process.env.SUPABASE_URL;
+    process.env.SUPABASE_URL = 'https://example.supabase.co';
+
+    const fakeFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          id: 'sb-user-1',
+          email: 'google.user@example.com',
+          user_metadata: { full_name: 'Google Diner' },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )) as unknown as typeof fetch;
+
+    const first = await loginWithSupabaseToken(
+      db,
+      { access_token: 'valid-supabase-jwt-token-123' },
+      { fetcher: fakeFetch }
+    );
+    assert.equal(first.is_new_user, true);
+    assert.equal(first.user.name, 'Google Diner');
+    assert.equal(first.user.email, 'google.user@example.com');
+
+    const second = await loginWithSupabaseToken(
+      db,
+      { access_token: 'valid-supabase-jwt-token-123' },
+      { fetcher: fakeFetch }
+    );
+    assert.equal(second.is_new_user, false);
+    assert.equal(second.user.id, first.user.id);
+
+    const badFetch = (async () => new Response('Unauthorized', { status: 401 })) as unknown as typeof fetch;
+    await assert.rejects(
+      () => loginWithSupabaseToken(db, { access_token: 'bad-token-123456' }, { fetcher: badFetch }),
+      (err: unknown) => err instanceof CommerceError && err.code === 'INVALID_SUPABASE_TOKEN'
+    );
+
+    if (prevUrl) process.env.SUPABASE_URL = prevUrl;
+    else delete process.env.SUPABASE_URL;
   });
 });

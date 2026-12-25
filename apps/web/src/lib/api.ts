@@ -93,6 +93,16 @@ export const api = {
     });
   },
 
+  exchangeSupabaseToken(accessToken: string) {
+    return apiFetch<{ user: UserProfile; token: string; expires_at: string; is_new_user: boolean }>(
+      '/api/auth/supabase',
+      {
+        method: 'POST',
+        body: JSON.stringify({ access_token: accessToken }),
+      }
+    );
+  },
+
   logout() {
     return apiFetch<{ ok: boolean }>('/api/auth/logout', { method: 'POST' });
   },

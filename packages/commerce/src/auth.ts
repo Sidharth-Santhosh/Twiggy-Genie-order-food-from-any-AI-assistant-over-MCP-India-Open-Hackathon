@@ -234,6 +234,98 @@ export async function loginUser(
   return { user, token: issued.token, expires_at: issued.expires_at };
 }
 
+export const SupabaseLoginSchema = z.object({
+  access_token: z.string().min(10),
+});
+
+interface SupabaseAuthUserResponse {
+  id: string;
+  email?: string;
+  user_metadata?: {
+    full_name?: string;
+    name?: string;
+  };
+}
+
+export async function loginWithSupabaseToken(
+  db: DatabaseClient,
+  rawInput: z.input<typeof SupabaseLoginSchema>,
+  options?: { fetcher?: typeof fetch }
+): Promise<{ user: UserProfile; token: string; expires_at: string; is_new_user: boolean }> {
+  const input = SupabaseLoginSchema.parse(rawInput);
+  const supabaseUrl = process.env.SUPABASE_URL?.trim().replace(/\/$/, '');
+  const supabaseAnonKey =
+    process.env.SUPABASE_ANON_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || '';
+
+  if (!supabaseUrl) {
+    throw new CommerceError(
+      503,
+      'SUPABASE_NOT_CONFIGURED',
+      'SUPABASE_URL is not configured on the backend to verify Google OAuth sessions.'
+    );
+  }
+
+  const doFetch = options?.fetcher ?? fetch;
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${input.access_token}`,
+  };
+  if (supabaseAnonKey) {
+    headers.apikey = supabaseAnonKey;
+  }
+
+  const res = await doFetch(`${supabaseUrl}/auth/v1/user`, { headers });
+  if (!res.ok) {
+    throw new CommerceError(
+      401,
+      'INVALID_SUPABASE_TOKEN',
+      'Google / Supabase session could not be verified. Please sign in again.'
+    );
+  }
+
+  const sbUser = (await res.json()) as SupabaseAuthUserResponse;
+  const email = sbUser.email?.trim().toLowerCase();
+  if (!email) {
+    throw new CommerceError(
+      400,
+      'EMAIL_REQUIRED',
+      'Google account did not return a verified email address.'
+    );
+  }
+
+  const existing = await db.query<UserRow>('SELECT * FROM users WHERE email = $1', [email]);
+  let user: UserProfile;
+  let isNewUser = false;
+
+  if (existing.rows.length > 0) {
+    user = mapUserRow(existing.rows[0]);
+  } else {
+    isNewUser = true;
+    const coords = CITY_COORDINATES.Bengaluru;
+    const displayName =
+      sbUser.user_metadata?.full_name?.trim() ||
+      sbUser.user_metadata?.name?.trim() ||
+      email.split('@')[0];
+    const inserted = await db.query<UserRow>(
+      `INSERT INTO users (id, email, password_hash, name, address, city, lat, lng, diet, allergens, default_budget, is_eval_user)
+       VALUES ($1, $2, $3, $4, $5, 'Bengaluru', $6, $7, 'veg', ARRAY[]::TEXT[], NULL, FALSE)
+       RETURNING *`,
+      [
+        crypto.randomUUID(),
+        email,
+        hashPassword(crypto.randomBytes(24).toString('hex')),
+        displayName,
+        coords.defaultAddress,
+        coords.lat,
+        coords.lng,
+      ]
+    );
+    user = mapUserRow(inserted.rows[0]);
+  }
+
+  const issued = await issueUserToken(db, user, 'google-oauth');
+  return { user, token: issued.token, expires_at: issued.expires_at, is_new_user: isNewUser };
+}
+
 export async function logoutToken(db: DatabaseClient, jti: string): Promise<void> {
   await db.query(
     `UPDATE auth_tokens SET revoked_at = NOW() WHERE jti = $1 AND revoked_at IS NULL`,

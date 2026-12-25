@@ -12,6 +12,7 @@ import {
   getUserOrderPreferences,
   listUserOrders,
   loginUser,
+  loginWithSupabaseToken,
   logoutToken,
   orderEvents,
   placeOrder,
@@ -86,6 +87,21 @@ export function createApiRouter(db: DatabaseClient): Router {
   router.post('/auth/login', async (req, res, next) => {
     try {
       const result = await loginUser(db, req.body);
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/auth/providers', (_req, res) => {
+    res.json({
+      google: Boolean(process.env.SUPABASE_URL?.trim()),
+    });
+  });
+
+  router.post('/auth/supabase', async (req, res, next) => {
+    try {
+      const result = await loginWithSupabaseToken(db, req.body);
       res.json(result);
     } catch (err) {
       next(err);

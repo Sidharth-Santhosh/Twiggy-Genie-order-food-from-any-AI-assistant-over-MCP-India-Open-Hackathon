@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api, getStoredToken, setStoredToken } from '../lib/api';
+import { supabase } from '../lib/supabase';
 import type { CartView, DietType, UserProfile } from '../types';
 
 interface AuthContextValue {
@@ -66,8 +67,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshCart]);
 
   useEffect(() => {
-    void refreshProfile();
-  }, [refreshProfile]);
+    let active = true;
+
+    async function initSession() {
+      // Check if returning from Google OAuth via Supabase
+      if (supabase) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          const sbAccessToken = data.session?.access_token;
+          if (sbAccessToken && !getStoredToken()) {
+            const res = await api.exchangeSupabaseToken(sbAccessToken);
+            if (!active) return;
+            setStoredToken(res.token);
+            setUser(res.user);
+            await refreshCart();
+            setLoading(false);
+            return;
+          }
+        } catch {
+          // Fall back to standard token check
+        }
+      }
+      await refreshProfile();
+    }
+
+    void initSession();
+
+    const sub = supabase?.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session?.access_token && !getStoredToken()) {
+        try {
+          const res = await api.exchangeSupabaseToken(session.access_token);
+          if (!active) return;
+          setStoredToken(res.token);
+          setUser(res.user);
+          await refreshCart();
+        } catch {
+          // Handled on AuthPage
+        }
+      }
+    });
+
+    return () => {
+      active = false;
+      sub?.data.subscription.unsubscribe();
+    };
+  }, [refreshCart, refreshProfile]);
 
   const login = async (email: string, password: string) => {
     const res = await api.login({ email, password });
@@ -109,6 +153,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await api.logout();
     } catch {
       // ignore
+    }
+    if (supabase) {
+      await supabase.auth.signOut().catch(() => {});
     }
     setStoredToken(null);
     setUser(null);
