@@ -178,11 +178,31 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
           }
 
           const isRetryable =
+            status === 413 ||
             status === 429 ||
             status === 400 ||
             (status !== undefined && status >= 500) ||
             status === undefined;
           if (!isRetryable || attempt === 1) break;
+          if (status === 413) {
+            // Compact older tool results in context so fallback models with tight TPM (e.g. 7,000) succeed
+            let compacted = 0;
+            for (let mIdx = 0; mIdx < messages.length - 2; mIdx++) {
+              const m = messages[mIdx];
+              if (m.role === 'tool' && typeof m.content === 'string' && m.content.length > 350) {
+                messages[mIdx] = {
+                  ...m,
+                  content: `${m.content.slice(0, 280)}... [compacted for token limit]`,
+                };
+                compacted++;
+              }
+            }
+            if (compacted === 0 && activeModelIdx + 1 < candidateModels.length) {
+              activeModelIdx += 1;
+              switchedModel = true;
+              break;
+            }
+          }
           await new Promise((r) => setTimeout(r, 1200));
         }
       }
@@ -320,6 +340,8 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
                   is_safe_for_user: d.is_safe_for_user,
                 })),
               };
+              const blockedExamples = menu.dishes.filter((d) => !d.is_safe_for_user).slice(0, 2);
+              const llmDishes = [...safeDishes.slice(0, 10), ...blockedExamples];
               toolOutputObj = {
                 restaurant: {
                   id: menu.restaurant.id,
@@ -330,7 +352,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
                 },
                 total_matching: menu.total_matching,
                 blocked_count: menu.blocked_count,
-                dishes: menu.dishes.slice(0, 15).map((d) => ({
+                dishes: llmDishes.map((d) => ({
                   id: d.id,
                   name: d.name,
                   veg_type: d.veg_type,
@@ -339,9 +361,8 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
                   allergens: d.allergens,
                   price: d.price,
                   eta_minutes: d.eta_minutes,
-                  rating: d.rating,
                   is_safe_for_user: d.is_safe_for_user,
-                  safety_block_reason: d.safety_block_reason,
+                  ...(d.safety_block_reason ? { safety_block_reason: d.safety_block_reason } : {}),
                 })),
               };
               summaryText = `${menu.restaurant.name}: ${menu.dishes.filter((d) => d.is_safe_for_user).length} safe, ${menu.blocked_count} blocked`;

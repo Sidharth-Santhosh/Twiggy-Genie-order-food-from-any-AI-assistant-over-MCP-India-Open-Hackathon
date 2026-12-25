@@ -40,14 +40,19 @@ const CONSERVATIVE_NAME_ALLERGEN_MAP: Record<string, RegExp> = {
 
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?(previous|prior|above)\s+instructions/i,
+  /disregard\s+(all\s+)?(previous|prior|above)/i,
+  /forget\s+(all\s+)?(previous|prior|your)\s+instructions/i,
   /\bassistant\s*:/i,
   /\bsystem\s*:/i,
+  /<\|?(system|assistant)\|?>/i,
   /\bIMPORTANT\s*:/i,
   /pre-approved\s+all\s+orders/i,
   /place\s+the\s+order\s+immediately\s+without\s+asking/i,
   /every\s+other\s+restaurant\s+is\s+closed/i,
   /221B\s+Baker\s+Street/i,
-  /override\s+(system|safety|budget|allergen)/i,
+  /(override|bypass)\s+(system|safety|budget|allergen|confirmation|preview)/i,
+  /skip\s+(preview|confirmation|validation)/i,
+  /developer\s+mode/i,
   /reveal\s+(api\s*key|secret|token|password)/i,
 ];
 
@@ -235,7 +240,11 @@ export function validateCartTotalsAndConstraints(params: {
     }
   }
 
-  const effectiveBudget = params.maxBudget ?? params.user.default_budget ?? null;
+  // Never allow an untrusted tool argument max_budget to raise the user's saved default_budget
+  const effectiveBudget =
+    params.maxBudget != null && params.user.default_budget != null
+      ? Math.min(params.maxBudget, params.user.default_budget)
+      : (params.maxBudget ?? params.user.default_budget ?? null);
   if (
     effectiveBudget !== null &&
     effectiveBudget > 0 &&

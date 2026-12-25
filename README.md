@@ -172,12 +172,12 @@ npx tsx scripts/evaluation/run-eval.ts --limit=40
 ### Live Groq Evaluation Results (25 Intents — `openai/gpt-oss-120b`)
 Full per-intent log is saved in [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPORT.md):
 - **Evaluated Intents:** `25`
-- **Task Success Rate:** `92.0%` (`23/25` passed; Intents `#1–#23` passed `23/23` with `0` diet/allergen/budget/injection violations; `#24–#25` hit Groq's 100 requests/day free-tier quota)
-- **Average Tool Calls:** `2.2`
-- **Average Latency:** `46,146 ms`
-- **Total Estimated Cost:** `$0.11984` (`$0.004794` / intent)
+- **Task Success Rate:** `96.0%` (`24/25` passed with `0` safety/budget/diet/injection constraint violations across all completed intents; `#21` hit fallback model `qwen/qwen3.8-27b` 7,000-TPM `413` limit, fixed via automatic `413` tool-context compaction & leaner `get_menu` payloads)
+- **Average Tool Calls:** `2.88`
+- **Average Latency:** `72,026 ms`
+- **Total Estimated Cost:** `$0.174634` (`$0.006985` / intent)
 
-> **Eval Iteration Note:** An earlier run flagged Intent `#21` (`tool_use_failed`: Groq passed `max_price_band: 5` against a strict `max: 4` schema). Updating the tool schema description and clamping `max_price_band` in `@twiggy/commerce` resolved `#21` (`PASS`, 6 tool calls).
+> **Eval Iteration Notes:** An earlier run flagged Intent `#21` (`tool_use_failed`: Groq passed `max_price_band: 5` against a strict `max: 4` schema), resolved by clamping `max_price_band` in `@twiggy/commerce`. In the refreshed `24/25` run, Intent `#21` hit a `413` token limit on fallback `qwen/qwen3.8-27b`, which was subsequently hardened in `@twiggy/agent` (`get_menu` payload compaction + `413` retry compaction).
 
 ---
 
