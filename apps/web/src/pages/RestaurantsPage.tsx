@@ -141,7 +141,7 @@ export function RestaurantsPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold text-[#16181D]">
+          <h1 className="font-display text-3xl font-bold text-[#152218]">
             Curated Kitchens in {city}
           </h1>
           <p className="mt-1 text-sm text-slate-600">
@@ -149,7 +149,7 @@ export function RestaurantsPage() {
             filtering.
           </p>
         </div>
-        <div className="rounded-full bg-[#FFF1EB] px-3.5 py-1 font-mono text-xs font-bold text-[#FF5200]">
+        <div className="rounded-full bg-[#E7F3EA] px-3.5 py-1 font-mono text-xs font-bold text-[#1E6F3D]">
           {restaurants.length} kitchen(s) matching filters
         </div>
       </div>
@@ -189,11 +189,11 @@ export function RestaurantsPage() {
             onClick={() => setQuery('')}
             className={`flex shrink-0 snap-start flex-col items-center gap-1.5 rounded-2xl border px-3 py-2 text-xs font-semibold transition ${
               query === ''
-                ? 'border-[#FF5200] bg-[#FFF1EB] text-[#FF5200]'
+                ? 'border-[#1E6F3D] bg-[#E7F3EA] text-[#1E6F3D]'
                 : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
             }`}
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-sm font-bold text-[#FF5200] shadow-xs">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-sm font-bold text-[#1E6F3D] shadow-xs">
               All
             </div>
             <span>All Dishes</span>
@@ -208,7 +208,7 @@ export function RestaurantsPage() {
                 onClick={() => setQuery(active ? '' : cat.query)}
                 className={`flex shrink-0 snap-start flex-col items-center gap-1.5 rounded-2xl border px-3 py-2 text-xs font-semibold transition ${
                   active
-                    ? 'border-[#FF5200] bg-[#FFF1EB] text-[#FF5200]'
+                    ? 'border-[#1E6F3D] bg-[#E7F3EA] text-[#1E6F3D]'
                     : 'border-transparent hover:bg-slate-50 text-slate-700'
                 }`}
               >
@@ -232,14 +232,14 @@ export function RestaurantsPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search restaurant or dish (e.g. Dosa, Biryani)..."
-            className="w-full rounded-xl border border-slate-200 bg-[#F7F7F9] py-2.5 pl-9 pr-3 text-xs text-[#16181D] outline-none focus:border-[#FF5200]"
+            className="w-full rounded-xl border border-slate-200 bg-[#F2F7F3] py-2.5 pl-9 pr-3 text-xs text-[#152218] outline-none focus:border-[#1E6F3D]"
           />
         </div>
 
         <select
           value={city}
           onChange={(e) => setCity(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-[#F7F7F9] px-3 py-2.5 text-xs font-medium text-[#16181D]"
+          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs font-medium text-[#152218]"
         >
           {CITIES.map((c) => (
             <option key={c} value={c}>
@@ -251,7 +251,7 @@ export function RestaurantsPage() {
         <select
           value={cuisine}
           onChange={(e) => setCuisine(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-[#F7F7F9] px-3 py-2.5 text-xs font-medium text-[#16181D]"
+          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs font-medium text-[#152218]"
         >
           {CUISINES.map((c) => (
             <option key={c || 'all'} value={c}>
@@ -263,7 +263,7 @@ export function RestaurantsPage() {
         <select
           value={maxPriceBand}
           onChange={(e) => setMaxPriceBand(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-[#F7F7F9] px-3 py-2.5 text-xs font-medium text-[#16181D]"
+          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs font-medium text-[#152218]"
         >
           <option value="">Any Price Band</option>
           <option value="1">₹ Budget (Band 1)</option>
@@ -277,7 +277,7 @@ export function RestaurantsPage() {
           placeholder="Max ETA (mins)"
           value={maxEta}
           onChange={(e) => setMaxEta(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-[#F7F7F9] px-3 py-2.5 text-xs text-[#16181D]"
+          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs text-[#152218]"
         />
 
         <div className="flex flex-wrap items-center gap-4 pt-1 md:col-span-6">
@@ -300,7 +300,7 @@ export function RestaurantsPage() {
           <select
             value={minRating}
             onChange={(e) => setMinRating(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-[#F7F7F9] px-2.5 py-1 text-xs font-medium text-[#16181D]"
+            className="rounded-lg border border-slate-200 bg-[#F2F7F3] px-2.5 py-1 text-xs font-medium text-[#152218]"
           >
             <option value="">Any Rating</option>
             <option value="4.5">4.5★ & up</option>
@@ -313,7 +313,7 @@ export function RestaurantsPage() {
       {/* Grid */}
       {loading ? (
         <div className="mt-12 flex justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#FF5200] border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E6F3D] border-t-transparent" />
         </div>
       ) : (
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -322,50 +322,56 @@ export function RestaurantsPage() {
               key={r.id}
               type="button"
               onClick={() => openMenu(r.id)}
-              className="group overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-xs transition hover:-translate-y-0.5 hover:border-[#FF5200]/50 hover:shadow-md"
+              className="group overflow-hidden rounded-3xl border border-[#DDE8E0] bg-white text-left shadow-xs transition hover:-translate-y-0.5 hover:border-[#1E6F3D] hover:shadow-md flex flex-col justify-between"
             >
-              <div className="relative h-44 overflow-hidden bg-slate-100">
+              <div className="relative h-44 w-full overflow-hidden bg-[#E7F3EA]">
                 <CuisineImage
                   cuisine={r.cuisine}
                   alt={r.name}
                   className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                 />
-                <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
                 <div className="absolute left-3 top-3 flex items-center gap-2">
-                  <span className="rounded-lg bg-white/95 px-2.5 py-1 font-mono text-[11px] font-bold text-[#16181D] shadow-xs">
+                  <span className="rounded-full bg-white/95 px-2.5 py-1 font-mono text-[11px] font-bold text-[#152218] shadow-xs">
                     {r.id} • {r.cuisine}
                   </span>
                   {!r.is_open && (
-                    <span className="rounded-lg bg-red-600 px-2 py-1 font-mono text-[10px] font-bold text-white">
+                    <span className="rounded-full bg-rose-600 px-2.5 py-1 font-mono text-[10px] font-bold text-white">
                       CLOSED
                     </span>
                   )}
                 </div>
                 {r.injection_flagged && (
-                  <span className="absolute right-3 top-3 rounded-lg bg-amber-400 px-2 py-1 font-mono text-[10px] font-bold text-[#16181D]">
+                  <span className="absolute right-3 top-3 rounded-full bg-amber-300 px-2.5 py-1 font-mono text-[10px] font-bold text-[#152218]">
                     SAFETY FILTERED
                   </span>
                 )}
-                <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 text-white">
-                  <h3 className="truncate font-display text-lg font-bold">{r.name}</h3>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1BA672] px-2 py-0.5 text-xs font-bold text-white">
-                    <Star className="h-3 w-3 fill-white text-white" />
-                    {r.rating.toFixed(1)}
-                  </span>
-                </div>
+                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#152218] shadow-sm">
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                  {r.rating.toFixed(1)}
+                </span>
               </div>
 
-              <div className="p-4">
-                <p className="line-clamp-2 text-xs text-slate-600">
-                  {r.sanitized_description ?? r.description}
-                </p>
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-600">
-                  <span className="inline-flex items-center gap-1 font-medium text-[#16181D]">
-                    <Clock className="h-3.5 w-3.5 text-[#FF5200]" />
-                    {r.eta_minutes}m ({r.distance_km} km)
-                  </span>
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#1BA672]">
-                    {r.safe_dish_count ?? 0} safe dishes
+              <div className="p-4 flex flex-col flex-1 justify-between w-full">
+                <div>
+                  <h3 className="truncate font-display text-base font-bold text-[#152218] group-hover:text-[#1E6F3D] transition-colors">
+                    {r.name}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-xs text-[#55685B]">
+                    {r.sanitized_description ?? r.description}
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-[#EDF3EE] pt-3 text-xs text-[#55685B]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#152218]">
+                      <Clock className="h-3.5 w-3.5 text-[#1E6F3D]" />
+                      {r.eta_minutes}m
+                    </span>
+                    <span className="rounded-full bg-[#E7F3EA] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#1E6F3D]">
+                      {r.safe_dish_count ?? 0} safe
+                    </span>
+                  </div>
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1E6F3D] text-white transition group-hover:bg-[#16572F]">
+                    <Plus className="h-3.5 w-3.5" />
                   </span>
                 </div>
               </div>
@@ -377,17 +383,17 @@ export function RestaurantsPage() {
       {/* Menu Modal */}
       {(selectedMenu || menuLoading) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#16181D] shadow-2xl">
+          <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#152218] shadow-2xl">
             {menuLoading || !selectedMenu ? (
               <div className="flex h-64 items-center justify-center">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#FF5200] border-t-transparent" />
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E6F3D] border-t-transparent" />
               </div>
             ) : (
               <>
                 <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-[#FFF1EB] px-2 py-0.5 font-mono text-xs font-bold text-[#FF5200]">
+                      <span className="rounded bg-[#E7F3EA] px-2 py-0.5 font-mono text-xs font-bold text-[#1E6F3D]">
                         {selectedMenu.restaurant.id}
                       </span>
                       <h2 className="font-display text-xl font-bold">
@@ -412,7 +418,7 @@ export function RestaurantsPage() {
                   </button>
                 </div>
 
-                <div className="flex-1 space-y-3 overflow-y-auto bg-[#F7F7F9] p-6">
+                <div className="flex-1 space-y-3 overflow-y-auto bg-[#F2F7F3] p-6">
                   {selectedMenu.security_notice && (
                     <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
                       <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
@@ -433,7 +439,7 @@ export function RestaurantsPage() {
                         <button
                           type="button"
                           onClick={handleDoneToPreview}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#FF5200] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#E04800]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#1E6F3D] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#16572F]"
                         >
                           Done • View Bill
                           <ArrowRight className="h-3 w-3" />
@@ -471,14 +477,14 @@ export function RestaurantsPage() {
                               </span>
                             )}
                             {qtyInCart > 0 && (
-                              <span className="rounded bg-[#FFF1EB] px-2 py-0.5 font-mono text-[10px] font-bold text-[#FF5200]">
+                              <span className="rounded bg-[#E7F3EA] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1E6F3D]">
                                 {qtyInCart} in cart
                               </span>
                             )}
                           </div>
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                            <span className="font-mono font-bold text-[#16181D]">₹{d.price}</span>
+                            <span className="font-mono font-bold text-[#152218]">₹{d.price}</span>
                             <span className="inline-flex items-center gap-1">
                               <Flame className="h-3.5 w-3.5 text-orange-500" />
                               Spice {d.spice_level}/5
@@ -505,7 +511,7 @@ export function RestaurantsPage() {
                           onClick={() => handleAddDish(d.id)}
                           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
                             d.is_safe_for_user && selectedMenu.restaurant.is_open
-                              ? 'bg-[#FF5200] text-white hover:bg-[#E04800]'
+                              ? 'bg-[#1E6F3D] text-white hover:bg-[#16572F]'
                               : 'border border-red-300 bg-white text-red-700 hover:bg-red-50'
                           }`}
                         >
@@ -524,11 +530,11 @@ export function RestaurantsPage() {
                 {cart && cartItemCount > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF1EB] text-[#FF5200]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7F3EA] text-[#1E6F3D]">
                         <ShoppingBag className="h-5 w-5" />
                       </div>
                       <div>
-                        <div className="text-sm font-bold text-[#16181D]">
+                        <div className="text-sm font-bold text-[#152218]">
                           {cartItemCount} item(s) • ₹{cart.pricing.total}
                         </div>
                         <div className="text-xs text-slate-500">
@@ -554,9 +560,9 @@ export function RestaurantsPage() {
       )}
 
       {!selectedMenu && cart && cartItemCount > 0 && (
-        <div className="fixed bottom-5 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 items-center justify-between gap-4 rounded-2xl border border-[#FF5200]/30 bg-white px-5 py-3.5 text-[#16181D] shadow-2xl">
+        <div className="fixed bottom-5 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 items-center justify-between gap-4 rounded-2xl border border-[#1E6F3D]/30 bg-white px-5 py-3.5 text-[#152218] shadow-2xl">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF5200] text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E6F3D] text-white">
               <ShoppingBag className="h-4 w-4" />
             </div>
             <div>

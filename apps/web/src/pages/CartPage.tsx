@@ -113,7 +113,7 @@ export function CartPage() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold text-[#16181D]">Your Cart & Checkout</h1>
+          <h1 className="font-display text-3xl font-bold text-[#152218]">Your Cart & Checkout</h1>
           <p className="mt-1 text-sm text-slate-600">
             Review items, verify dietary & allergen checks, and confirm your bill before placing.
           </p>
@@ -165,10 +165,10 @@ export function CartPage() {
 
       {!cart || cart.items.length === 0 ? (
         <div className="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-xs">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF1EB] text-[#FF5200]">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E7F3EA] text-[#1E6F3D]">
             <ShoppingBag className="h-7 w-7" />
           </div>
-          <h2 className="mt-4 font-display text-xl font-bold text-[#16181D]">
+          <h2 className="mt-4 font-display text-xl font-bold text-[#152218]">
             Your cart is empty
           </h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500">
@@ -178,16 +178,16 @@ export function CartPage() {
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               to="/restaurants"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#FF5200] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#E04800]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1E6F3D] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#16572F]"
             >
               Browse Restaurants
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/workspace"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-[#F7F7F9] px-5 py-3 text-sm font-bold text-[#16181D] transition hover:border-[#FF5200] hover:text-[#FF5200]"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-[#F2F7F3] px-5 py-3 text-sm font-bold text-[#152218] transition hover:border-[#1E6F3D] hover:text-[#1E6F3D]"
             >
-              <Sparkles className="h-4 w-4 text-[#FF5200]" />
+              <Sparkles className="h-4 w-4 text-[#1E6F3D]" />
               Ask Order Concierge
             </Link>
           </div>
@@ -198,21 +198,21 @@ export function CartPage() {
           <div className="space-y-4 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
               <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF1EB] text-[#FF5200]">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E7F3EA] text-[#1E6F3D]">
                   <MapPin className="h-4 w-4" />
                 </div>
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Delivering To
                   </div>
-                  <div className="text-sm font-bold text-[#16181D]">
+                  <div className="text-sm font-bold text-[#152218]">
                     {user?.address || 'Default Address'} ({user?.city})
                   </div>
                 </div>
               </div>
               <Link
                 to="/profile"
-                className="text-xs font-bold text-[#FF5200] hover:underline"
+                className="text-xs font-bold text-[#1E6F3D] hover:underline"
               >
                 Change
               </Link>
@@ -221,7 +221,7 @@ export function CartPage() {
             {cart.restaurant && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-xs">
                 <div>
-                  <div className="font-display text-lg font-bold text-[#16181D]">
+                  <div className="font-display text-lg font-bold text-[#152218]">
                     {cart.restaurant.name}
                   </div>
                   <div className="text-xs text-slate-500">
@@ -230,7 +230,7 @@ export function CartPage() {
                 </div>
                 <Link
                   to={`/restaurants?city=${encodeURIComponent(cart.restaurant.city)}&highlight=${cart.restaurant.id}`}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F7F9] px-3 py-1.5 text-xs font-semibold text-[#16181D] hover:border-[#FF5200] hover:text-[#FF5200]"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-1.5 text-xs font-semibold text-[#152218] hover:border-[#1E6F3D] hover:text-[#1E6F3D]"
                 >
                   + Add More Items
                 </Link>
@@ -254,7 +254,7 @@ export function CartPage() {
                               : 'bg-red-600'
                         }`}
                       />
-                      <span className="font-bold text-[#16181D]">{item.name}</span>
+                      <span className="font-bold text-[#152218]">{item.name}</span>
                       {item.jain_friendly && (
                         <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
                           Jain
@@ -279,7 +279,7 @@ export function CartPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => handleUpdateQty(item.dish_id, item.quantity - 1)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-[#F7F7F9] hover:bg-slate-200"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-[#F2F7F3] hover:bg-slate-200"
                       >
                         {item.quantity === 1 ? (
                           <Trash2 className="h-3.5 w-3.5 text-red-600" />
@@ -294,12 +294,12 @@ export function CartPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => handleUpdateQty(item.dish_id, item.quantity + 1)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-[#F7F7F9] hover:bg-slate-200"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-[#F2F7F3] hover:bg-slate-200"
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                    <span className="w-16 text-right font-mono text-sm font-bold text-[#16181D]">
+                    <span className="w-16 text-right font-mono text-sm font-bold text-[#152218]">
                       ₹{item.line_total}
                     </span>
                   </div>
@@ -311,12 +311,12 @@ export function CartPage() {
           {/* RIGHT: Bill Details + Safety + Confirmation */}
           <div className="space-y-4 lg:col-span-5">
             <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-              <h2 className="font-display text-base font-bold text-[#16181D]">Bill Details</h2>
+              <h2 className="font-display text-base font-bold text-[#152218]">Bill Details</h2>
 
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between text-slate-600">
                   <span>Item Subtotal</span>
-                  <span className="font-mono font-semibold text-[#16181D]">
+                  <span className="font-mono font-semibold text-[#152218]">
                     ₹{cart.pricing.subtotal}
                   </span>
                 </div>
@@ -330,19 +330,19 @@ export function CartPage() {
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>GST (5%)</span>
-                  <span className="font-mono font-semibold text-[#16181D]">
+                  <span className="font-mono font-semibold text-[#152218]">
                     ₹{cart.pricing.taxes}
                   </span>
                 </div>
-                <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-[#16181D]">
+                <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-bold text-[#152218]">
                   <span>Total Payable</span>
                   <span className="font-mono">₹{cart.pricing.total}</span>
                 </div>
               </div>
 
               {cart.eta && (
-                <div className="flex items-center gap-2 rounded-xl bg-[#F7F7F9] px-3 py-2 text-xs text-slate-700">
-                  <Clock className="h-3.5 w-3.5 text-[#FF5200]" />
+                <div className="flex items-center gap-2 rounded-xl bg-[#F2F7F3] px-3 py-2 text-xs text-slate-700">
+                  <Clock className="h-3.5 w-3.5 text-[#1E6F3D]" />
                   <span>{cart.eta.eta_label}</span>
                 </div>
               )}
@@ -375,17 +375,17 @@ export function CartPage() {
                   type="button"
                   disabled={busy}
                   onClick={handlePreviewOrder}
-                  className="w-full rounded-xl bg-[#FF5200] py-3 text-sm font-bold text-white transition hover:bg-[#E04800] disabled:opacity-50"
+                  className="w-full rounded-xl bg-[#1E6F3D] py-3 text-sm font-bold text-white transition hover:bg-[#16572F] disabled:opacity-50"
                 >
                   {busy ? 'Checking Availability & Safety...' : 'Review Order & Confirm'}
                 </button>
               ) : (
                 <div
                   ref={previewRef}
-                  className="rounded-2xl border-2 border-[#16181D] bg-[#16181D] p-4 text-white"
+                  className="rounded-2xl border-2 border-[#152218] bg-[#152218] p-4 text-white"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-[#FF5200]">
+                    <span className="font-mono text-xs font-bold text-[#B7E89E]">
                       ORDER SUMMARY READY
                     </span>
                     <span className="font-mono text-[10px] text-slate-400">

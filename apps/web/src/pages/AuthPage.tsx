@@ -119,11 +119,11 @@ export function AuthPage() {
     <div className="mx-auto flex min-h-[calc(100vh-72px)] max-w-5xl items-center px-4 py-12 sm:px-6">
       <div className="grid w-full gap-8 lg:grid-cols-12">
         <div className="flex flex-col justify-center lg:col-span-5">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#FFF1EB] px-3 py-1 text-xs font-semibold text-[#FF5200]">
+          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#E7F3EA] px-3 py-1 text-xs font-semibold text-[#1E6F3D]">
             <ShieldCheck className="h-3.5 w-3.5" />
             Personalized Food Safety
           </span>
-          <h1 className="mt-4 font-display text-3xl font-bold text-[#16181D]">
+          <h1 className="mt-4 font-display text-3xl font-bold text-[#152218]">
             Your Taste & Safety Profile
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-slate-600">
@@ -131,12 +131,12 @@ export function AuthPage() {
             enforces them automatically on every recommendation and order.
           </p>
 
-          <div className="mt-6 rounded-2xl border border-[#FF5200]/25 bg-white p-5 shadow-xs">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#FF5200]">
+          <div className="mt-6 rounded-3xl bg-gradient-to-br from-[#1B5E34] via-[#216F3F] to-[#2C884E] p-6 text-white shadow-md">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#D8EFE0]">
               <Sparkles className="h-4 w-4" />
               Try Instant Demo Account
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#E7F3EA]">
               Jump straight in with a preconfigured Vegetarian, Peanut-Free profile in Bengaluru
               with a ₹300 meal budget.
             </p>
@@ -144,15 +144,26 @@ export function AuthPage() {
               type="button"
               onClick={handleQuickDemo}
               disabled={submitting}
-              className="mt-4 w-full rounded-xl bg-[#FF5200] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#E04800] disabled:opacity-60"
+              className="mt-4 w-full rounded-full bg-white px-4 py-2.5 text-sm font-bold text-[#1E6F3D] transition hover:bg-[#E7F3EA] disabled:opacity-60"
             >
               Start Instant Demo
             </button>
           </div>
         </div>
 
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 text-[#16181D] shadow-lg sm:p-8 lg:col-span-7">
-          <div className="flex rounded-xl bg-slate-100 p-1">
+        <div className="rounded-3xl border border-[#DDE8E0] bg-white p-6 text-[#152218] shadow-lg sm:p-8 lg:col-span-7">
+          <div className="mb-5">
+            <h2 className="font-display text-2xl font-bold text-[#152218]">
+              {mode === 'login' ? 'Welcome Back 👋' : 'Create Account'}
+            </h2>
+            <p className="mt-1 text-xs text-[#55685B]">
+              {mode === 'login'
+                ? 'Sign in to your Twiggy Genie account'
+                : 'Create an account to start safe MCP food ordering'}
+            </p>
+          </div>
+
+          <div className="flex rounded-full bg-[#EEF6F0] p-1">
             <button
               type="button"
               onClick={() => {
@@ -160,7 +171,7 @@ export function AuthPage() {
                 setError(null);
               }}
               className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-                mode === 'login' ? 'bg-[#FF5200] text-white shadow-xs' : 'text-slate-600'
+                mode === 'login' ? 'bg-[#1E6F3D] text-white shadow-xs' : 'text-slate-600'
               }`}
             >
               Sign In
@@ -172,7 +183,7 @@ export function AuthPage() {
                 setError(null);
               }}
               className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-                mode === 'signup' ? 'bg-[#FF5200] text-white shadow-xs' : 'text-slate-600'
+                mode === 'signup' ? 'bg-[#1E6F3D] text-white shadow-xs' : 'text-slate-600'
               }`}
             >
               Create Account
@@ -189,7 +200,7 @@ export function AuthPage() {
             type="button"
             onClick={handleGoogleSignIn}
             disabled={submitting}
-            className="mt-5 flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0B1224] shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
+            className="mt-5 flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#152218] shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -228,7 +239,7 @@ export function AuthPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ananya Rao"
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#070B19]"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
                   />
                 </div>
                 <div>
@@ -236,7 +247,7 @@ export function AuthPage() {
                   <select
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#070B19]"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
                   >
                     {CITIES.map((c) => (
                       <option key={c} value={c}>
@@ -257,7 +268,7 @@ export function AuthPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#070B19]"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
                 />
               </div>
               <div>
@@ -269,7 +280,7 @@ export function AuthPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min 6 characters"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#070B19]"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
                 />
               </div>
             </div>
@@ -283,7 +294,7 @@ export function AuthPage() {
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="12th Main, Indiranagar"
-                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#070B19]"
+                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
                     />
                   </div>
                   <div>
@@ -293,7 +304,7 @@ export function AuthPage() {
                       min={50}
                       value={budget}
                       onChange={(e) => setBudget(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#070B19]"
+                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
                     />
                   </div>
                 </div>
@@ -308,7 +319,7 @@ export function AuthPage() {
                         onClick={() => setDiet(opt.value)}
                         className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                           diet === opt.value
-                            ? 'border-[#FF5200] bg-[#FF5200] text-white'
+                            ? 'border-[#1E6F3D] bg-[#1E6F3D] text-white'
                             : 'border-slate-300 bg-white text-slate-700'
                         }`}
                       >
@@ -348,7 +359,7 @@ export function AuthPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-xl bg-[#FF5200] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#E04800] disabled:opacity-60"
+              className="w-full rounded-xl bg-[#1E6F3D] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#16572F] disabled:opacity-60"
             >
               {submitting
                 ? 'Authenticating...'

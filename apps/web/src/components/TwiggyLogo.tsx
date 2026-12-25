@@ -5,6 +5,10 @@ export function TwiggyLogo({
   size?: number;
   inverted?: boolean;
 }) {
+  const fillBg = inverted ? '#FFFFFF' : '#1E6F3D';
+  const fillFg = inverted ? '#1E6F3D' : '#FFFFFF';
+  const sparkAccent = inverted ? '#2F9353' : '#B7E89E';
+
   return (
     <svg
       width={size}
@@ -14,26 +18,32 @@ export function TwiggyLogo({
       xmlns="http://www.w3.org/2000/svg"
       aria-label="Twiggy Genie Logo"
     >
-      {/* Conversational speech-plate emblem */}
+      {/* Rounded botanical shield badge */}
+      <rect x="2" y="2" width="36" height="36" rx="12" fill={fillBg} />
+      {/* Minimal culinary bowl silhouette */}
       <path
-        d="M20 4C11.163 4 4 10.94 4 19.5C4 23.13 5.294 26.47 7.46 29.11L5.8 35.2L12.14 33.42C14.51 34.44 17.18 35 20 35C28.837 35 36 28.06 36 19.5C36 10.94 28.837 4 20 4Z"
-        fill={inverted ? '#FFFFFF' : '#FF5200'}
-        stroke={inverted ? '#FFFFFF' : '#FF5200'}
-        strokeWidth="1.5"
-        strokeLinejoin="round"
+        d="M9.5 21.5C9.5 27.2 14.2 31 20 31C25.8 31 30.5 27.2 30.5 21.5H9.5Z"
+        fill={fillFg}
       />
-      <circle
-        cx="20"
-        cy="19.5"
-        r="9.2"
-        stroke={inverted ? '#FF5200' : '#FFFFFF'}
-        strokeOpacity="0.35"
-        strokeWidth="1.5"
-        strokeDasharray="3 2.5"
+      <rect x="14.5" y="31.5" width="11" height="2.2" rx="1.1" fill={fillFg} />
+      {/* Conversational aroma spark lines above the bowl */}
+      <path
+        d="M15 17C14.3 15.2 16 13.6 15.2 11.8"
+        stroke={sparkAccent}
+        strokeWidth="2.1"
+        strokeLinecap="round"
       />
       <path
-        d="M20 11.5L22.1 17.4L28 19.5L22.1 21.6L20 27.5L17.9 21.6L12 19.5L17.9 17.4L20 11.5Z"
-        fill={inverted ? '#FF5200' : '#FFFFFF'}
+        d="M20 16.5C19.3 14.4 21 12.6 20.2 10.5"
+        stroke={fillFg}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M25 17C24.3 15.2 26 13.6 25.2 11.8"
+        stroke={sparkAccent}
+        strokeWidth="2.1"
+        strokeLinecap="round"
       />
     </svg>
   );

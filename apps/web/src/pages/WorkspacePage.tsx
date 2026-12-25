@@ -92,7 +92,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
   return tokens.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-bold text-[#16181D]">
+        <strong key={idx} className="font-bold text-[#152218]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -101,7 +101,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
       return (
         <code
           key={idx}
-          className="rounded bg-[#FFF1EB] px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[#FF5200]"
+          className="rounded bg-[#E7F3EA] px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[#1E6F3D]"
         >
           {part.slice(1, -1)}
         </code>
@@ -162,11 +162,11 @@ function FormattedMessage({ content, isUser }: { content: string; isUser: boolea
   const cleanBlocks = blocks.filter((b) => !(b.type === 'p' && b.lines.length === 0));
 
   return (
-    <div className="space-y-2.5 text-sm leading-relaxed text-[#16181D]">
+    <div className="space-y-2.5 text-sm leading-relaxed text-[#152218]">
       {cleanBlocks.map((block, idx) => {
         if (block.type === 'heading') {
           return (
-            <div key={idx} className="font-display text-sm font-bold text-[#FF5200]">
+            <div key={idx} className="font-display text-sm font-bold text-[#1E6F3D]">
               {renderInlineFormatting(block.text)}
             </div>
           );
@@ -176,7 +176,7 @@ function FormattedMessage({ content, isUser }: { content: string; isUser: boolea
             <ul key={idx} className="space-y-1.5 pl-1">
               {block.items.map((item, j) => (
                 <li key={j} className="flex items-start gap-2.5">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF5200]" />
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1E6F3D]" />
                   <span>{renderInlineFormatting(item)}</span>
                 </li>
               ))}
@@ -188,7 +188,7 @@ function FormattedMessage({ content, isUser }: { content: string; isUser: boolea
             <ol key={idx} className="space-y-1.5 pl-1">
               {block.items.map((item, j) => (
                 <li key={j} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF1EB] font-mono text-[11px] font-bold text-[#FF5200]">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E7F3EA] font-mono text-[11px] font-bold text-[#1E6F3D]">
                     {j + 1}
                   </span>
                   <span>{renderInlineFormatting(item)}</span>
@@ -198,7 +198,7 @@ function FormattedMessage({ content, isUser }: { content: string; isUser: boolea
           );
         }
         return (
-          <p key={idx} className="text-[#16181D]">
+          <p key={idx} className="text-[#152218]">
             {renderInlineFormatting(block.lines.join(' '))}
           </p>
         );
@@ -217,7 +217,7 @@ function ToolStepCard({ step }: { step: ToolTraceStep }) {
         ? 'border-amber-300 bg-amber-50 text-amber-800'
         : step.status === 'error'
           ? 'border-red-300 bg-red-50 text-red-700'
-          : 'border-[#FF5200]/30 bg-[#FFF1EB] text-[#FF5200]';
+          : 'border-[#1E6F3D]/30 bg-[#E7F3EA] text-[#1E6F3D]';
 
   const humanLabel = HUMAN_STEP_LABELS[step.tool_name] ?? step.step;
 
@@ -230,13 +230,13 @@ function ToolStepCard({ step }: { step: ToolTraceStep }) {
       >
         <div className="flex min-w-0 items-center gap-2">
           {step.status === 'running' ? (
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#FF5200]" />
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#1E6F3D]" />
           ) : step.status === 'blocked' ? (
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-600" />
           ) : (
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#1BA672]" />
           )}
-          <span className="truncate font-semibold text-[#16181D]">{humanLabel}</span>
+          <span className="truncate font-semibold text-[#152218]">{humanLabel}</span>
           <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${badgeStyle}`}>
             {step.status === 'success' ? 'verified' : step.status}
           </span>
@@ -378,9 +378,9 @@ function InteractiveActionShelf({
                               : 'bg-red-600'
                         }`}
                       />
-                      <span className="truncate font-bold text-[#16181D]">{d.name}</span>
+                      <span className="truncate font-bold text-[#152218]">{d.name}</span>
                     </div>
-                    <span className="shrink-0 font-mono font-bold text-[#FF5200]">₹{d.price}</span>
+                    <span className="shrink-0 font-mono font-bold text-[#1E6F3D]">₹{d.price}</span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                     <span className="truncate">{d.restaurant_name}</span>
@@ -394,7 +394,7 @@ function InteractiveActionShelf({
                     type="button"
                     disabled={isBusy}
                     onClick={() => onQuickAdd(d.id)}
-                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#FF5200] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#E04800] disabled:opacity-50"
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#1E6F3D] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#16572F] disabled:opacity-50"
                   >
                     {isBusy ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -407,7 +407,7 @@ function InteractiveActionShelf({
                     type="button"
                     onClick={() => onOpenMenu(d.restaurant_id)}
                     title={`Open ${d.restaurant_name} menu`}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F7F9] px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#FF5200] hover:text-[#FF5200]"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F2F7F3] px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#1E6F3D] hover:text-[#1E6F3D]"
                   >
                     <UtensilsCrossed className="h-3 w-3" />
                     Menu
@@ -425,9 +425,9 @@ function InteractiveActionShelf({
             key={r.id}
             type="button"
             onClick={() => onOpenMenu(r.id)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#16181D] shadow-xs transition hover:border-[#FF5200] hover:text-[#FF5200]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#152218] shadow-xs transition hover:border-[#1E6F3D] hover:text-[#1E6F3D]"
           >
-            <Store className="h-3 w-3 text-[#FF5200]" />
+            <Store className="h-3 w-3 text-[#1E6F3D]" />
             <span>View {r.name} Menu</span>
             <ArrowRight className="h-3 w-3 opacity-70" />
           </button>
@@ -462,7 +462,7 @@ function VerificationSummary({ trace }: { trace: ToolTraceStep[] }) {
         className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
           blockedCount > 0
             ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-            : 'border-slate-200 bg-white text-slate-600 hover:border-[#FF5200]/40 hover:text-[#16181D]'
+            : 'border-slate-200 bg-white text-slate-600 hover:border-[#1E6F3D]/40 hover:text-[#152218]'
         }`}
       >
         {blockedCount > 0 ? (
@@ -824,16 +824,16 @@ export function WorkspacePage() {
         {/* Workspace Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FF5200] text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1E6F3D] text-white">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h1 className="font-display text-sm font-bold text-[#16181D]">
+              <h1 className="font-display text-sm font-bold text-[#152218]">
                 Order Concierge
               </h1>
               <p className="text-[11px] text-slate-500">
                 {user?.city} •{' '}
-                <span className="font-semibold text-[#FF5200]">
+                <span className="font-semibold text-[#1E6F3D]">
                   {DIET_LABELS[user?.diet ?? ''] ?? user?.diet}
                 </span>
                 {user && user.allergens.length > 0 && ` • Allergens: ${user.allergens.join(', ')}`}
@@ -847,7 +847,7 @@ export function WorkspacePage() {
               <select
                 value={activeConvId ?? ''}
                 onChange={(e) => setActiveConvId(e.target.value || undefined)}
-                className="max-w-[170px] rounded-xl border border-slate-200 bg-[#F7F7F9] px-2.5 py-1.5 text-xs font-medium text-[#16181D]"
+                className="max-w-[170px] rounded-xl border border-slate-200 bg-[#F2F7F3] px-2.5 py-1.5 text-xs font-medium text-[#152218]"
               >
                 <option value="">New Session</option>
                 {conversations.map((c) => (
@@ -860,7 +860,7 @@ export function WorkspacePage() {
             <button
               type="button"
               onClick={handleNewChat}
-              className="rounded-xl border border-slate-200 bg-[#F7F7F9] px-3 py-1.5 text-xs font-semibold text-[#16181D] hover:border-[#FF5200]/50 hover:text-[#FF5200]"
+              className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-1.5 text-xs font-semibold text-[#152218] hover:border-[#1E6F3D]/50 hover:text-[#1E6F3D]"
             >
               + New Chat
             </button>
@@ -868,14 +868,14 @@ export function WorkspacePage() {
         </div>
 
         {/* Suggested Prompts */}
-        <div className="no-scrollbar flex gap-2 overflow-x-auto border-b border-slate-200 bg-[#F7F7F9] px-4 py-2.5">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto border-b border-slate-200 bg-[#F2F7F3] px-4 py-2.5">
           {SUGGESTED_PROMPTS.map((p) => (
             <button
               key={p.label}
               type="button"
               onClick={() => sendMessage(p.text)}
               disabled={streaming}
-              className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-[#FF5200] hover:text-[#FF5200] disabled:opacity-50"
+              className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-[#1E6F3D] hover:text-[#1E6F3D] disabled:opacity-50"
             >
               {p.label}
             </button>
@@ -883,11 +883,11 @@ export function WorkspacePage() {
         </div>
 
         {/* Message Thread */}
-        <div className="flex-1 space-y-4 overflow-y-auto bg-[#F7F7F9]/60 p-5">
+        <div className="flex-1 space-y-4 overflow-y-auto bg-[#F2F7F3]/60 p-5">
           {messages.length === 0 && !streaming && (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
-              <Sparkles className="mx-auto h-7 w-7 text-[#FF5200]" />
-              <h2 className="mt-3 font-display text-lg font-bold text-[#16181D]">
+              <Sparkles className="mx-auto h-7 w-7 text-[#1E6F3D]" />
+              <h2 className="mt-3 font-display text-lg font-bold text-[#152218]">
                 What would you like to order?
               </h2>
               <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
@@ -905,8 +905,8 @@ export function WorkspacePage() {
               <div
                 className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-[#FF5200] font-semibold text-white shadow-xs'
-                    : 'border border-slate-200 bg-white px-5 py-4 text-[#16181D] shadow-xs'
+                    ? 'bg-[#1E6F3D] font-semibold text-white shadow-xs'
+                    : 'border border-slate-200 bg-white px-5 py-4 text-[#152218] shadow-xs'
                 }`}
               >
                 <FormattedMessage content={m.content} isUser={m.role === 'user'} />
@@ -933,7 +933,7 @@ export function WorkspacePage() {
           {streaming && (
             <div className="space-y-3">
               {liveStatus && (
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#FF5200]/30 bg-[#FFF1EB] px-3 py-1 text-xs font-semibold text-[#FF5200]">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#1E6F3D]/30 bg-[#E7F3EA] px-3 py-1 text-xs font-semibold text-[#1E6F3D]">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   {liveStatus}
                 </div>
@@ -946,7 +946,7 @@ export function WorkspacePage() {
                 </div>
               )}
               {streamingReply && (
-                <div className="max-w-[90%] rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm leading-relaxed text-[#16181D] shadow-xs">
+                <div className="max-w-[90%] rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm leading-relaxed text-[#152218] shadow-xs">
                   <FormattedMessage content={streamingReply} isUser={false} />
                 </div>
               )}
@@ -979,7 +979,7 @@ export function WorkspacePage() {
               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition ${
                 listening
                   ? 'border-red-400 bg-red-50 text-red-600'
-                  : 'border-slate-200 bg-[#F7F7F9] text-slate-600 hover:border-[#FF5200] hover:text-[#FF5200]'
+                  : 'border-slate-200 bg-[#F2F7F3] text-slate-600 hover:border-[#1E6F3D] hover:text-[#1E6F3D]'
               }`}
             >
               {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -990,13 +990,13 @@ export function WorkspacePage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask for spicy veg under ₹300, swap items, or confirm your order..."
               disabled={streaming}
-              className="h-11 flex-1 rounded-xl border border-slate-200 bg-[#F7F7F9] px-4 text-sm text-[#16181D] placeholder:text-slate-400 outline-none focus:border-[#FF5200]"
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-[#F2F7F3] px-4 text-sm text-[#152218] placeholder:text-slate-400 outline-none focus:border-[#1E6F3D]"
             />
 
             <button
               type="submit"
               disabled={streaming || !input.trim()}
-              className="flex h-11 items-center gap-2 rounded-xl bg-[#FF5200] px-5 text-sm font-bold text-white transition hover:bg-[#E04800] disabled:opacity-50"
+              className="flex h-11 items-center gap-2 rounded-xl bg-[#1E6F3D] px-5 text-sm font-bold text-white transition hover:bg-[#16572F] disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               <span className="hidden sm:inline">Send</span>
@@ -1006,10 +1006,10 @@ export function WorkspacePage() {
       </section>
 
       {/* RIGHT PANEL: Live Cart + Safety Validation + Explicit Order Preview/Confirmation */}
-      <aside className="flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#16181D] shadow-xs lg:col-span-5">
+      <aside className="flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#152218] shadow-xs lg:col-span-5">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-[#FF5200]" />
+            <ShoppingBag className="h-5 w-5 text-[#1E6F3D]" />
             <div>
               <h2 className="font-display text-base font-bold">Your Cart</h2>
               <p className="text-[11px] text-slate-500">
@@ -1091,7 +1091,7 @@ export function WorkspacePage() {
                                   : 'bg-red-600'
                             }`}
                           />
-                          <span className="text-sm font-bold text-[#0B1224]">{item.name}</span>
+                          <span className="text-sm font-bold text-[#152218]">{item.name}</span>
                           {item.jain_friendly && (
                             <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
                               Jain
@@ -1148,7 +1148,7 @@ export function WorkspacePage() {
               <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs space-y-2">
                 <div className="flex justify-between text-slate-600">
                   <span>Item Subtotal</span>
-                  <span className="font-mono font-semibold text-[#0B1224]">
+                  <span className="font-mono font-semibold text-[#152218]">
                     ₹{cart.pricing.subtotal}
                   </span>
                 </div>
@@ -1156,15 +1156,15 @@ export function WorkspacePage() {
                   <span>
                     Delivery Fee {cart.pricing.free_delivery_applied ? '(Free ≥ ₹199)' : ''}
                   </span>
-                  <span className="font-mono font-semibold text-[#0B1224]">
+                  <span className="font-mono font-semibold text-[#152218]">
                     {cart.pricing.delivery_fee === 0 ? 'FREE' : `₹${cart.pricing.delivery_fee}`}
                   </span>
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>GST (5%)</span>
-                  <span className="font-mono font-semibold text-[#0B1224]">₹{cart.pricing.taxes}</span>
+                  <span className="font-mono font-semibold text-[#152218]">₹{cart.pricing.taxes}</span>
                 </div>
-                <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-[#0B1224]">
+                <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-[#152218]">
                   <span>Total Payable</span>
                   <span className="font-mono">₹{cart.pricing.total}</span>
                 </div>
@@ -1205,10 +1205,10 @@ export function WorkspacePage() {
               {preview && (
                 <div
                   ref={previewCardRef}
-                  className="rounded-2xl border-2 border-[#16181D] bg-[#16181D] p-4 text-white"
+                  className="rounded-2xl border-2 border-[#152218] bg-[#152218] p-4 text-white"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-[#FF5200]">
+                    <span className="font-mono text-xs font-bold text-[#B7E89E]">
                       ORDER SUMMARY READY
                     </span>
                     <span className="font-mono text-[10px] text-slate-400">
@@ -1257,7 +1257,7 @@ export function WorkspacePage() {
               type="button"
               disabled={cartBusy}
               onClick={handlePreviewOrder}
-              className="w-full rounded-xl bg-[#FF5200] py-3 text-sm font-bold text-white transition hover:bg-[#E04800] disabled:opacity-50"
+              className="w-full rounded-xl bg-[#1E6F3D] py-3 text-sm font-bold text-white transition hover:bg-[#16572F] disabled:opacity-50"
             >
               {cartBusy ? 'Checking Availability & Safety...' : 'Review Order & Confirm'}
             </button>
@@ -1268,17 +1268,17 @@ export function WorkspacePage() {
       {/* Inline Quick Restaurant Menu Modal */}
       {(selectedMenu || menuLoading) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#16181D] shadow-2xl">
+          <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#152218] shadow-2xl">
             {menuLoading || !selectedMenu ? (
               <div className="flex h-64 items-center justify-center">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#FF5200] border-t-transparent" />
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E6F3D] border-t-transparent" />
               </div>
             ) : (
               <>
                 <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-[#FFF1EB] px-2 py-0.5 font-mono text-xs font-bold text-[#FF5200]">
+                      <span className="rounded bg-[#E7F3EA] px-2 py-0.5 font-mono text-xs font-bold text-[#1E6F3D]">
                         {selectedMenu.restaurant.id}
                       </span>
                       <h2 className="font-display text-xl font-bold">
@@ -1324,7 +1324,7 @@ export function WorkspacePage() {
                         <button
                           type="button"
                           onClick={handleDoneFromModal}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#FF5200] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#E04800]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#1E6F3D] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#16572F]"
                         >
                           Done • View Bill
                           <ArrowRight className="h-3 w-3" />
@@ -1363,14 +1363,14 @@ export function WorkspacePage() {
                               </span>
                             )}
                             {qtyInCart > 0 && (
-                              <span className="rounded bg-[#070B19] px-2 py-0.5 font-mono text-[10px] font-bold text-[#B9FF3B]">
+                              <span className="rounded bg-[#1E6F3D] px-2 py-0.5 font-mono text-[10px] font-bold text-[#E7F3EA]">
                                 {qtyInCart} in cart
                               </span>
                             )}
                           </div>
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                            <span className="font-mono font-bold text-[#0B1224]">₹{d.price}</span>
+                            <span className="font-mono font-bold text-[#152218]">₹{d.price}</span>
                             <span className="inline-flex items-center gap-1">
                               <Flame className="h-3.5 w-3.5 text-orange-500" />
                               Spice {d.spice_level}/5
@@ -1398,7 +1398,7 @@ export function WorkspacePage() {
                           onClick={() => void handleQuickAddDish(d.id, true)}
                           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
                             d.is_safe_for_user && selectedMenu.restaurant.is_open
-                              ? 'bg-[#FF5200] text-white hover:bg-[#E04800]'
+                              ? 'bg-[#1E6F3D] text-white hover:bg-[#16572F]'
                               : 'border border-red-300 bg-white text-red-700 hover:bg-red-50'
                           }`}
                         >
@@ -1417,11 +1417,11 @@ export function WorkspacePage() {
                 {cart && cart.items.length > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF1EB] text-[#FF5200]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7F3EA] text-[#1E6F3D]">
                         <ShoppingBag className="h-5 w-5" />
                       </div>
                       <div>
-                        <div className="text-sm font-bold text-[#16181D]">
+                        <div className="text-sm font-bold text-[#152218]">
                           {cart.items.reduce((s, item) => s + item.quantity, 0)} item(s) • ₹
                           {cart.pricing.total}
                         </div>
