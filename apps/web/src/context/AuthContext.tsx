@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api, getStoredToken, setStoredToken } from '../lib/api';
+import { api, ApiError, getStoredToken, setStoredToken } from '../lib/api';
 import { supabase } from '../lib/supabase';
 import type { CartView, DietType, UserProfile } from '../types';
 
@@ -27,14 +27,55 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const USER_CACHE_KEY = 'twiggy_cached_user_v1';
+const CART_CACHE_KEY = 'twiggy_cached_cart_v1';
+
+function readCachedJson<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedJson(key: string, value: unknown): void {
+  try {
+    if (value === null || value === undefined) {
+      localStorage.removeItem(key);
+    } else {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [cart, setCart] = useState<CartView | null>(null);
-  const [loading, setLoading] = useState(true);
+  const hasToken = Boolean(getStoredToken());
+  const cachedUser = hasToken ? readCachedJson<UserProfile>(USER_CACHE_KEY) : null;
+  const cachedCart = hasToken ? readCachedJson<CartView>(CART_CACHE_KEY) : null;
+
+  const [user, setUser] = useState<UserProfile | null>(cachedUser);
+  const [cart, setCart] = useState<CartView | null>(cachedCart);
+  const [loading, setLoading] = useState(hasToken && !cachedUser);
+
+  useEffect(() => {
+    if (!loading) {
+      writeCachedJson(USER_CACHE_KEY, user);
+    }
+  }, [user, loading]);
+
+  useEffect(() => {
+    if (!loading) {
+      writeCachedJson(CART_CACHE_KEY, cart);
+    }
+  }, [cart, loading]);
 
   const refreshCart = useCallback(async () => {
     if (!getStoredToken()) {
       setCart(null);
+      writeCachedJson(CART_CACHE_KEY, null);
       return;
     }
     try {
@@ -50,21 +91,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!token) {
       setUser(null);
       setCart(null);
+      writeCachedJson(USER_CACHE_KEY, null);
+      writeCachedJson(CART_CACHE_KEY, null);
       setLoading(false);
       return;
     }
     try {
-      const res = await api.getProfile();
-      setUser(res.user);
-      await refreshCart();
-    } catch {
-      setStoredToken(null);
-      setUser(null);
-      setCart(null);
+      const [profileRes, cartRes] = await Promise.all([
+        api.getProfile(),
+        api.getCart().catch(() => null),
+      ]);
+      setUser(profileRes.user);
+      if (cartRes) {
+        setCart(cartRes.cart);
+      }
+    } catch (err) {
+      // Only wipe cached credentials if the server explicitly rejects auth (401/403)
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        setStoredToken(null);
+        setUser(null);
+        setCart(null);
+        writeCachedJson(USER_CACHE_KEY, null);
+        writeCachedJson(CART_CACHE_KEY, null);
+      }
     } finally {
       setLoading(false);
     }
-  }, [refreshCart]);
+  }, []);
 
   useEffect(() => {
     let active = true;

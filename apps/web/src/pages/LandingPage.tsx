@@ -106,16 +106,40 @@ export function LandingPage() {
   const { user } = useAuth();
   const [city, setCity] = useState(user?.city || "All Cities");
   const [searchQuery, setSearchQuery] = useState("");
-  const [featured, setFeatured] = useState<RestaurantItem[]>([]);
+  const [featured, setFeatured] = useState<RestaurantItem[]>(() => {
+    try {
+      const cached = sessionStorage.getItem(`twiggy_featured_${user?.city || "All Cities"}`);
+      return cached ? (JSON.parse(cached) as RestaurantItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [activeScenario, setActiveScenario] = useState(0);
 
   const catScrollRef = useRef<HTMLDivElement>(null);
   const kitchenScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const cacheKey = `twiggy_featured_${city}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        setFeatured(JSON.parse(cached) as RestaurantItem[]);
+      }
+    } catch {
+      // ignore cache errors
+    }
+
     api
       .searchRestaurants({ limit: 14, city: city === "All Cities" ? undefined : city })
-      .then((res) => setFeatured(res.restaurants))
+      .then((res) => {
+        setFeatured(res.restaurants);
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify(res.restaurants));
+        } catch {
+          // ignore cache errors
+        }
+      })
       .catch(() => {});
   }, [city]);
 

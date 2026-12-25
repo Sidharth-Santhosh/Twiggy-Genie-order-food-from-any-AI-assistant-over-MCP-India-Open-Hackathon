@@ -30,38 +30,19 @@ interface CartRowJoined {
   restaurant_id: string;
 }
 
-export async function viewCart(
-  db: DatabaseClient,
-  user: UserProfile,
-  budgetLimitOverride?: number | null
-): Promise<CartView> {
-  const cartRes = await db.query<{ user_id: string; restaurant_id: string | null }>(
-    `SELECT user_id, restaurant_id FROM carts WHERE user_id = $1`,
-    [user.id]
-  );
+type RestaurantSummaryRow = Pick<
+  Restaurant,
+  'id' | 'name' | 'city' | 'cuisine' | 'is_open' | 'rating' | 'lat' | 'lng'
+>;
 
-  const restaurantId = cartRes.rows[0]?.restaurant_id ?? null;
-
-  let restaurant: Restaurant | null = null;
-  if (restaurantId) {
-    const restRes = await db.query<Restaurant>('SELECT * FROM restaurants WHERE id = $1', [
-      restaurantId,
-    ]);
-    restaurant = restRes.rows[0] ?? null;
-  }
-
-  const itemsRes = await db.query<CartRowJoined>(
-    `SELECT ci.dish_id, ci.quantity, ci.special_instructions,
-            d.name, d.veg_type, d.jain_friendly, d.spice_level, d.allergens,
-            d.price, d.prep_minutes, d.rating, d.restaurant_id
-     FROM cart_items ci
-     JOIN dishes d ON d.id = ci.dish_id
-     WHERE ci.user_id = $1
-     ORDER BY ci.created_at ASC, ci.dish_id ASC`,
-    [user.id]
-  );
-
-  const items: CartItemView[] = itemsRes.rows.map((row) => ({
+function assembleCartView(params: {
+  user: UserProfile;
+  restaurant: RestaurantSummaryRow | null;
+  itemRows: CartRowJoined[];
+  budgetLimitOverride?: number | null;
+}): CartView {
+  const { user, restaurant, itemRows, budgetLimitOverride } = params;
+  const items: CartItemView[] = itemRows.map((row) => ({
     dish_id: row.dish_id,
     name: row.name,
     veg_type: row.veg_type,
@@ -122,6 +103,65 @@ export async function viewCart(
   };
 }
 
+const CART_ITEMS_SELECT_SQL = `SELECT ci.dish_id, ci.quantity, ci.special_instructions,
+            d.name, d.veg_type, d.jain_friendly, d.spice_level, d.allergens,
+            d.price, d.prep_minutes, d.rating, d.restaurant_id
+     FROM cart_items ci
+     JOIN dishes d ON d.id = ci.dish_id
+     WHERE ci.user_id = $1
+     ORDER BY ci.created_at ASC, ci.dish_id ASC`;
+
+export async function viewCart(
+  db: DatabaseClient,
+  user: UserProfile,
+  budgetLimitOverride?: number | null
+): Promise<CartView> {
+  const [cartRes, itemsRes] = await Promise.all([
+    db.query<{
+      restaurant_id: string | null;
+      r_id: string | null;
+      r_name: string | null;
+      r_city: string | null;
+      r_cuisine: string | null;
+      r_is_open: boolean | null;
+      r_rating: number | null;
+      r_lat: number | null;
+      r_lng: number | null;
+    }>(
+      `SELECT c.restaurant_id,
+              r.id AS r_id, r.name AS r_name, r.city AS r_city, r.cuisine AS r_cuisine,
+              r.is_open AS r_is_open, r.rating AS r_rating, r.lat AS r_lat, r.lng AS r_lng
+       FROM carts c
+       LEFT JOIN restaurants r ON r.id = c.restaurant_id
+       WHERE c.user_id = $1`,
+      [user.id]
+    ),
+    db.query<CartRowJoined>(CART_ITEMS_SELECT_SQL, [user.id]),
+  ]);
+
+  const row = cartRes.rows[0];
+  const restaurant: RestaurantSummaryRow | null =
+    row?.r_id && row.r_name !== null
+      ? {
+          id: row.r_id,
+          name: row.r_name,
+          city: row.r_city ?? '',
+          cuisine: row.r_cuisine ?? '',
+          is_open: Boolean(row.r_is_open),
+          rating: Number(row.r_rating ?? 0),
+          lat: Number(row.r_lat ?? 0),
+          lng: Number(row.r_lng ?? 0),
+        }
+      : null;
+
+  return assembleCartView({
+    user,
+    restaurant,
+    itemRows: itemsRes.rows,
+    budgetLimitOverride,
+  });
+}
+
 export async function addToCart(
   db: DatabaseClient,
   user: UserProfile,
@@ -137,21 +177,53 @@ export async function addToCart(
     throw new CommerceError(400, 'INVALID_QUANTITY', 'Maximum quantity per dish is 50.');
   }
 
-  const dishRes = await db.query<Dish>('SELECT * FROM dishes WHERE id = $1', [
-    params.dish_id.trim(),
-  ]);
-  if (dishRes.rows.length === 0) {
+  const joinedRes = await db.query<
+    Dish & {
+      r_id: string | null;
+      r_name: string | null;
+      r_city: string | null;
+      r_cuisine: string | null;
+      r_description: string | null;
+      r_lat: number | null;
+      r_lng: number | null;
+      r_rating: number | null;
+      r_open_hours: string | null;
+      r_is_open: boolean | null;
+      r_price_band: number | null;
+    }
+  >(
+    `SELECT d.*,
+            r.id AS r_id, r.name AS r_name, r.city AS r_city, r.cuisine AS r_cuisine,
+            r.description AS r_description, r.lat AS r_lat, r.lng AS r_lng,
+            r.rating AS r_rating, r.open_hours AS r_open_hours, r.is_open AS r_is_open,
+            r.price_band AS r_price_band
+     FROM dishes d
+     LEFT JOIN restaurants r ON r.id = d.restaurant_id
+     WHERE d.id = $1`,
+    [params.dish_id.trim()]
+  );
+  if (joinedRes.rows.length === 0) {
     throw new CommerceError(404, 'DISH_NOT_FOUND', `Dish ${params.dish_id} not found.`);
   }
-  const dish = dishRes.rows[0];
-
-  const restRes = await db.query<Restaurant>('SELECT * FROM restaurants WHERE id = $1', [
-    dish.restaurant_id,
-  ]);
-  if (restRes.rows.length === 0) {
+  const row = joinedRes.rows[0];
+  if (!row.r_id) {
     throw new CommerceError(404, 'RESTAURANT_NOT_FOUND', 'Dish restaurant not found.');
   }
-  const restaurant = restRes.rows[0];
+
+  const dish: Dish = row;
+  const restaurant: Restaurant = {
+    id: row.r_id,
+    name: row.r_name ?? '',
+    city: row.r_city ?? '',
+    cuisine: row.r_cuisine ?? '',
+    description: row.r_description ?? '',
+    lat: Number(row.r_lat ?? 0),
+    lng: Number(row.r_lng ?? 0),
+    rating: Number(row.r_rating ?? 0),
+    open_hours: row.r_open_hours ?? '',
+    is_open: Boolean(row.r_is_open),
+    price_band: Number(row.r_price_band ?? 1),
+  };
 
   // Deterministic server-side safety check (cannot be bypassed by prompt injections)
   const safetyDecision = validateDishForUser({ user, dish, restaurant });
@@ -169,22 +241,21 @@ export async function addToCart(
     );
   }
 
-  await db.withTransaction(async (tx) => {
-    const cartRes = await tx.query<{ restaurant_id: string | null }>(
-      `SELECT restaurant_id FROM carts WHERE user_id = $1`,
+  const itemRows = await db.withTransaction(async (tx) => {
+    const cartRes = await tx.query<{
+      restaurant_id: string | null;
+      has_items: boolean;
+    }>(
+      `SELECT c.restaurant_id,
+              EXISTS(SELECT 1 FROM cart_items ci WHERE ci.user_id = $1) AS has_items
+       FROM carts c
+       WHERE c.user_id = $1`,
       [user.id]
     );
     const currentRestaurantId = cartRes.rows[0]?.restaurant_id ?? null;
 
-    if (
-      currentRestaurantId &&
-      currentRestaurantId !== restaurant.id
-    ) {
-      const existingCountRes = await tx.query<{ count: string | number }>(
-        `SELECT COUNT(*) AS count FROM cart_items WHERE user_id = $1`,
-        [user.id]
-      );
-      const hasItems = Number(existingCountRes.rows[0]?.count ?? 0) > 0;
+    if (currentRestaurantId && currentRestaurantId !== restaurant.id) {
+      const hasItems = Boolean(cartRes.rows[0]?.has_items);
       if (hasItems && !params.replace_cart) {
         throw new CommerceError(
           409,
@@ -205,22 +276,17 @@ export async function addToCart(
       [user.id, restaurant.id]
     );
 
-    const existingItem = await tx.query<{ id: string; quantity: number }>(
-      `SELECT id, quantity FROM cart_items WHERE user_id = $1 AND dish_id = $2`,
-      [user.id, dish.id]
+    const updated = await tx.query<{ id: string }>(
+      `UPDATE cart_items
+       SET quantity = quantity + $3,
+           special_instructions = COALESCE($4, special_instructions),
+           updated_at = NOW()
+       WHERE user_id = $1 AND dish_id = $2
+       RETURNING id`,
+      [user.id, dish.id, quantity, params.special_instructions ?? null]
     );
 
-    if (existingItem.rows.length > 0) {
-      const nextQty = existingItem.rows[0].quantity + quantity;
-      await tx.query(
-        `UPDATE cart_items
-         SET quantity = $2,
-             special_instructions = COALESCE($3, special_instructions),
-             updated_at = NOW()
-         WHERE id = $1`,
-        [existingItem.rows[0].id, nextQty, params.special_instructions ?? null]
-      );
-    } else {
+    if (updated.rows.length === 0) {
       await tx.query(
         `INSERT INTO cart_items (id, user_id, dish_id, quantity, special_instructions)
          VALUES ($1, $2, $3, $4, $5)`,
@@ -233,9 +299,12 @@ export async function addToCart(
         ]
       );
     }
+
+    const finalItems = await tx.query<CartRowJoined>(CART_ITEMS_SELECT_SQL, [user.id]);
+    return finalItems.rows;
   });
 
-  return viewCart(db, user);
+  return assembleCartView({ user, restaurant, itemRows });
 }
 
 export async function updateCartItem(
@@ -246,7 +315,7 @@ export async function updateCartItem(
   const dishId = params.dish_id.trim();
   const quantity = Math.round(params.quantity);
 
-  await db.withTransaction(async (tx) => {
+  const result = await db.withTransaction(async (tx) => {
     if (quantity <= 0) {
       await tx.query(`DELETE FROM cart_items WHERE user_id = $1 AND dish_id = $2`, [
         user.id,
@@ -267,18 +336,31 @@ export async function updateCartItem(
       }
     }
 
-    const remaining = await tx.query<{ count: string | number }>(
-      `SELECT COUNT(*) AS count FROM cart_items WHERE user_id = $1`,
-      [user.id]
-    );
-    if (Number(remaining.rows[0]?.count ?? 0) === 0) {
+    const itemsRes = await tx.query<CartRowJoined>(CART_ITEMS_SELECT_SQL, [user.id]);
+    if (itemsRes.rows.length === 0) {
       await tx.query(`UPDATE carts SET restaurant_id = NULL, updated_at = NOW() WHERE user_id = $1`, [
         user.id,
       ]);
+      return { restaurant: null, itemRows: [] as CartRowJoined[] };
     }
+
+    const restRes = await tx.query<RestaurantSummaryRow>(
+      `SELECT id, name, city, cuisine, is_open, rating, lat, lng
+       FROM restaurants
+       WHERE id = $1`,
+      [itemsRes.rows[0].restaurant_id]
+    );
+    return {
+      restaurant: restRes.rows[0] ?? null,
+      itemRows: itemsRes.rows,
+    };
   });
 
-  return viewCart(db, user);
+  return assembleCartView({
+    user,
+    restaurant: result.restaurant,
+    itemRows: result.itemRows,
+  });
 }
 
 export async function clearCart(db: DatabaseClient, user: UserProfile): Promise<CartView> {
@@ -288,5 +370,5 @@ export async function clearCart(db: DatabaseClient, user: UserProfile): Promise<
       user.id,
     ]);
   });
-  return viewCart(db, user);
+  return assembleCartView({ user, restaurant: null, itemRows: [] });
 }

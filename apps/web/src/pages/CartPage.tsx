@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, ApiError } from '../lib/api';
+import { optimisticClearCart, optimisticUpdateQuantity } from '../lib/optimisticCart';
 import type { OrderPreviewResult, OrderView } from '../types';
 
 export function CartPage() {
@@ -59,34 +60,34 @@ export function CartPage() {
     }
   }, [preview]);
 
-  const handleUpdateQty = async (dishId: string, nextQty: number) => {
-    setBusy(true);
+  const handleUpdateQty = (dishId: string, nextQty: number) => {
+    if (!cart) return;
     setError(null);
-    try {
-      const res = await api.updateCartItem(dishId, nextQty);
-      setCartDirect(res.cart);
-      setPreview(null);
-      setConfirmHighValue(false);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to update quantity.');
-    } finally {
-      setBusy(false);
-    }
+    setPreview(null);
+    setConfirmHighValue(false);
+    optimisticUpdateQuantity({
+      cart,
+      dishId,
+      nextQty,
+      setCartDirect,
+      onError: (err) => {
+        setError(err instanceof ApiError ? err.message : 'Failed to update quantity.');
+      },
+    });
   };
 
-  const handleClearCart = async () => {
-    setBusy(true);
+  const handleClearCart = () => {
+    if (!cart) return;
     setError(null);
-    try {
-      const res = await api.clearCart();
-      setCartDirect(res.cart);
-      setPreview(null);
-      setConfirmHighValue(false);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to clear cart.');
-    } finally {
-      setBusy(false);
-    }
+    setPreview(null);
+    setConfirmHighValue(false);
+    void optimisticClearCart({
+      cart,
+      setCartDirect,
+      onError: (err) => {
+        setError(err instanceof ApiError ? err.message : 'Failed to clear cart.');
+      },
+    });
   };
 
   const handlePlaceOrder = async () => {
@@ -279,7 +280,6 @@ export function CartPage() {
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        disabled={busy}
                         onClick={() => handleUpdateQty(item.dish_id, item.quantity - 1)}
                         className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-[#F2F7F3] hover:bg-slate-200 dark:border-[#284231] dark:bg-[#182B1F] dark:text-[#ECF5EE] dark:hover:bg-[#1F3627]"
                       >
@@ -294,7 +294,6 @@ export function CartPage() {
                       </span>
                       <button
                         type="button"
-                        disabled={busy}
                         onClick={() => handleUpdateQty(item.dish_id, item.quantity + 1)}
                         className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-[#F2F7F3] hover:bg-slate-200 dark:border-[#284231] dark:bg-[#182B1F] dark:text-[#ECF5EE] dark:hover:bg-[#1F3627]"
                       >

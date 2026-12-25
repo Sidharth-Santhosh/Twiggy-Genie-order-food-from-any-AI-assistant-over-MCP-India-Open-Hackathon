@@ -13,6 +13,11 @@ import type {
 
 export const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '';
 
+if (API_BASE && typeof window !== 'undefined') {
+  // Pre-warm the persistent Render API dyno in the background as soon as the app opens
+  void fetch(`${API_BASE}/health`, { mode: 'cors', priority: 'low' as RequestPriority }).catch(() => {});
+}
+
 const TOKEN_STORAGE_KEY = 'twiggy_genie_token';
 
 export function getStoredToken(): string | null {

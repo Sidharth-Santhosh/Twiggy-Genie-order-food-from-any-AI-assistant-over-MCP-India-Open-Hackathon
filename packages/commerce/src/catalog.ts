@@ -138,15 +138,36 @@ export async function searchRestaurants(
     idx++;
   }
 
+  const limit = Math.min(50, Math.max(1, params.limit ?? 20));
+  const hasPostQueryFiltering = Boolean(
+    params.veg_only ||
+      params.jain_only ||
+      params.max_dish_price != null ||
+      params.min_spice != null ||
+      params.max_eta_minutes != null
+  );
+
   const runSearchQuery = async (conds: string[], vals: unknown[]) => {
+    const queryVals = [...vals];
+    let limitClause = '';
+    if (!hasPostQueryFiltering) {
+      limitClause = `LIMIT $${queryVals.length + 1}`;
+      queryVals.push(limit);
+    }
     const sql = `
       SELECT r.*,
-        COALESCE((SELECT ROUND(AVG(d.prep_minutes))::INT FROM dishes d WHERE d.restaurant_id = r.id), 18) AS avg_prep
+        COALESCE(dp.avg_prep, 18) AS avg_prep
       FROM restaurants r
+      LEFT JOIN (
+        SELECT restaurant_id, ROUND(AVG(prep_minutes))::INT AS avg_prep
+        FROM dishes
+        GROUP BY restaurant_id
+      ) dp ON dp.restaurant_id = r.id
       WHERE ${conds.join(' AND ')}
       ORDER BY r.is_open DESC, r.rating DESC, r.id ASC
+      ${limitClause}
     `;
-    return db.query<Restaurant & { avg_prep: number }>(sql, vals);
+    return db.query<Restaurant & { avg_prep: number }>(sql, queryVals);
   };
 
   let res = await runSearchQuery(conditions, values);
@@ -281,7 +302,6 @@ export async function searchRestaurants(
     return a.eta_minutes - b.eta_minutes;
   });
 
-  const limit = Math.min(50, Math.max(1, params.limit ?? 20));
   return enriched.slice(0, limit);
 }
 

@@ -7,16 +7,19 @@ import {
   Check,
   Clock,
   Flame,
+  Minus,
   Plus,
   Search,
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
   Star,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, ApiError } from '../lib/api';
+import { optimisticAddDish, optimisticUpdateQuantity } from '../lib/optimisticCart';
 import type { DishItem, RestaurantItem } from '../types';
 import { CuisineImage, FOOD_CATEGORIES } from '../components/FoodVisual';
 
@@ -110,26 +113,112 @@ export function RestaurantsPage() {
     }
   }, [searchParams]);
 
-  const handleAddDish = async (dishId: string) => {
+  const handleAddDish = (dish: DishItem) => {
     setActionMsg(null);
-    try {
-      const res = await api.addToCart({ dish_id: dishId, quantity: 1 });
-      setCartDirect(res.cart);
-      setActionMsg({ type: 'ok', text: `Added item to cart (Total ₹${res.cart.pricing.total}).` });
-    } catch (err) {
-      if (err instanceof ApiError && err.code === 'CONFLICT_RESTAURANT') {
-        const res = await api.addToCart({ dish_id: dishId, quantity: 1, replace_cart: true });
-        setCartDirect(res.cart);
-        setActionMsg({
-          type: 'ok',
-          text: `Switched kitchen and added item to cart.`,
-        });
-        return;
-      }
+    if (!user) {
       setActionMsg({
         type: 'err',
-        text: err instanceof ApiError ? err.message : 'Sign in to add items to your cart.',
+        text: 'Sign in to add items to your cart.',
       });
+      return;
+    }
+    if (!selectedMenu) return;
+
+    const currentQty = cart?.items.find((i) => i.dish_id === dish.id)?.quantity ?? 0;
+    if (currentQty > 0 && cart) {
+      const updated = optimisticUpdateQuantity({
+        cart,
+        dishId: dish.id,
+        nextQty: currentQty + 1,
+        setCartDirect,
+        onServerSynced: (synced) => {
+          setActionMsg({
+            type: 'ok',
+            text: `Updated cart (Total ₹${synced.pricing.total}).`,
+          });
+        },
+        onError: (err) => {
+          setActionMsg({
+            type: 'err',
+            text: err instanceof ApiError ? err.message : 'Unable to update cart.',
+          });
+        },
+      });
+      setActionMsg({ type: 'ok', text: `Updated cart (Total ₹${updated.pricing.total}).` });
+      return;
+    }
+
+    if (dish.is_safe_for_user && selectedMenu.restaurant.is_open) {
+      const predictedTotal =
+        cart && (!cart.restaurant || cart.restaurant.id === selectedMenu.restaurant.id)
+          ? Math.round((cart.pricing.subtotal + dish.price) * 1.05) +
+            (cart.pricing.subtotal + dish.price >= 199 ? 0 : 15)
+          : null;
+      if (predictedTotal !== null) {
+        setActionMsg({ type: 'ok', text: `Added ${dish.name} to cart (~₹${predictedTotal}).` });
+      }
+    }
+
+    void optimisticAddDish({
+      cart,
+      userId: user.id,
+      dish,
+      restaurant: selectedMenu.restaurant,
+      quantity: 1,
+      budgetLimit: user.default_budget,
+      setCartDirect,
+      onConflict: () => {
+        void optimisticAddDish({
+          cart,
+          userId: user.id,
+          dish,
+          restaurant: selectedMenu.restaurant,
+          quantity: 1,
+          budgetLimit: user.default_budget,
+          replaceCart: true,
+          setCartDirect,
+          onSuccess: (synced) => {
+            setActionMsg({
+              type: 'ok',
+              text: `Switched kitchen and added item (Total ₹${synced.pricing.total}).`,
+            });
+          },
+          onError: (msg) => setActionMsg({ type: 'err', text: msg }),
+        });
+      },
+      onSuccess: (synced) => {
+        setActionMsg({ type: 'ok', text: `Added item to cart (Total ₹${synced.pricing.total}).` });
+      },
+      onError: (msg) => setActionMsg({ type: 'err', text: msg }),
+    });
+  };
+
+  const handleStepModalDish = (dishId: string, nextQty: number) => {
+    if (!cart) return;
+    setActionMsg(null);
+    const updated = optimisticUpdateQuantity({
+      cart,
+      dishId,
+      nextQty,
+      setCartDirect,
+      onServerSynced: (synced) => {
+        setActionMsg({
+          type: 'ok',
+          text:
+            synced.item_count > 0
+              ? `Updated cart (Total ₹${synced.pricing.total}).`
+              : 'Removed item from cart.',
+        });
+      },
+      onError: (err) => {
+        setActionMsg({
+          type: 'err',
+          text: err instanceof ApiError ? err.message : 'Unable to update item quantity.',
+        });
+      },
+    });
+    if (updated.item_count === 0) {
+      setActionMsg({ type: 'ok', text: 'Removed item from cart.' });
     }
   };
 
@@ -508,22 +597,50 @@ export function RestaurantsPage() {
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleAddDish(d.id)}
-                          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
-                            d.is_safe_for_user && selectedMenu.restaurant.is_open
-                              ? 'bg-[#1E6F3D] text-white hover:bg-[#16572F] dark:bg-[#238649]'
-                              : 'border border-red-300 bg-white text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-[#182B1F] dark:text-red-300'
-                          }`}
-                        >
-                          {d.is_safe_for_user ? (
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                          ) : (
-                            <Plus className="h-3.5 w-3.5" />
-                          )}
-                          {qtyInCart > 0 ? `Add More (${qtyInCart})` : 'Add'}
-                        </button>
+                        {qtyInCart > 0 && d.is_safe_for_user && selectedMenu.restaurant.is_open ? (
+                          <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#1E6F3D]/30 bg-[#E7F3EA] px-2 py-1 dark:border-[#4ADE80]/30 dark:bg-[#183824]">
+                            <button
+                              type="button"
+                              onClick={() => handleStepModalDish(d.id, qtyInCart - 1)}
+                              className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#152218] transition hover:bg-slate-100 dark:bg-[#122017] dark:text-[#ECF5EE] dark:hover:bg-[#1F3627]"
+                              title={qtyInCart === 1 ? 'Remove from cart' : 'Decrease quantity'}
+                            >
+                              {qtyInCart === 1 ? (
+                                <Trash2 className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                              ) : (
+                                <Minus className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                            <span className="w-6 text-center font-mono text-xs font-bold text-[#1E6F3D] dark:text-[#6EE79D]">
+                              {qtyInCart}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleStepModalDish(d.id, qtyInCart + 1)}
+                              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1E6F3D] text-white transition hover:bg-[#16572F] dark:bg-[#238649]"
+                              title="Increase quantity"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleAddDish(d)}
+                            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+                              d.is_safe_for_user && selectedMenu.restaurant.is_open
+                                ? 'bg-[#1E6F3D] text-white hover:bg-[#16572F] dark:bg-[#238649]'
+                                : 'border border-red-300 bg-white text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-[#182B1F] dark:text-red-300'
+                            }`}
+                          >
+                            {d.is_safe_for_user ? (
+                              <ShieldCheck className="h-3.5 w-3.5" />
+                            ) : (
+                              <Plus className="h-3.5 w-3.5" />
+                            )}
+                            Add
+                          </button>
+                        )}
                       </div>
                     );
                   })}
