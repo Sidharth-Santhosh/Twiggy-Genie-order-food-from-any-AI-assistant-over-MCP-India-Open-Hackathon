@@ -20,6 +20,7 @@ export function Navbar() {
   const navItems = [
     { to: '/workspace', label: 'Order Concierge', icon: MessageSquareText },
     { to: '/restaurants', label: 'Restaurants', icon: Compass },
+    { to: '/cart', label: 'Cart', icon: ShoppingBag, badge: cart?.item_count ?? 0 },
     { to: '/orders', label: 'Orders', icon: PackageCheck },
     { to: '/profile', label: 'Account', icon: User },
   ];
@@ -88,7 +89,22 @@ export function Navbar() {
                 }`}
               >
                 <Icon className="h-4 w-4" />
-                {item.label}
+                <span>{item.label}</span>
+                {typeof item.badge === 'number' && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                      isLanding
+                        ? active
+                          ? 'bg-[#FF5200] text-white'
+                          : 'bg-white/25 text-white'
+                        : active
+                          ? 'bg-white text-[#FF5200]'
+                          : 'bg-[#FFF1EB] text-[#FF5200]'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -114,29 +130,6 @@ export function Navbar() {
                   </span>
                 )}
               </div>
-
-              <Link
-                to="/workspace"
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  isLanding
-                    ? 'bg-white/15 text-white hover:bg-white/25'
-                    : 'border border-slate-200 bg-slate-50 text-[#16181D] hover:border-[#FF5200]/50'
-                }`}
-              >
-                <ShoppingBag
-                  className={`h-3.5 w-3.5 ${isLanding ? 'text-white' : 'text-[#FF5200]'}`}
-                />
-                <span>{cart?.item_count ?? 0}</span>
-                {cart && cart.pricing.total > 0 && (
-                  <span
-                    className={`font-mono font-bold ${
-                      isLanding ? 'text-white' : 'text-[#FF5200]'
-                    }`}
-                  >
-                    ₹{cart.pricing.total}
-                  </span>
-                )}
-              </Link>
 
               <button
                 onClick={handleLogout}
@@ -193,7 +186,10 @@ export function Navbar() {
                 }`}
               >
                 <Icon className="h-4 w-4" />
-                {item.label}
+                <span>
+                  {item.label}
+                  {typeof item.badge === 'number' && item.badge > 0 ? ` (${item.badge})` : ''}
+                </span>
               </Link>
             );
           })}

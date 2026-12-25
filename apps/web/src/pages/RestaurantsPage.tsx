@@ -41,7 +41,7 @@ export function RestaurantsPage() {
 
   const handleDoneToPreview = () => {
     setSelectedMenu(null);
-    navigate('/workspace?preview=1');
+    navigate('/cart?preview=1');
   };
 
   const cartItemCount = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;

@@ -8,6 +8,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { WorkspacePage } from './pages/WorkspacePage';
 import { RestaurantsPage } from './pages/RestaurantsPage';
 import { OrdersPage } from './pages/OrdersPage';
+import { CartPage } from './pages/CartPage';
 
 export function App() {
   return (
@@ -41,6 +42,14 @@ export function App() {
                 element={
                   <ProtectedRoute>
                     <OrdersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/cart"
+                element={
+                  <ProtectedRoute>
+                    <CartPage />
                   </ProtectedRoute>
                 }
               />
