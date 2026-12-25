@@ -142,6 +142,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
   const MAX_ITERATIONS = 8;
 
   for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
+    const allowTools = iter < MAX_ITERATIONS - 1;
     let completion;
     let lastError: unknown;
     while (activeModelIdx < candidateModels.length) {
@@ -152,10 +153,9 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
           completion = await groq.chat.completions.create({
             model: currentModel,
             messages,
-            tools: MCP_TOOL_DEFINITIONS,
-            tool_choice: 'auto',
+            ...(allowTools ? { tools: MCP_TOOL_DEFINITIONS, tool_choice: 'auto' as const } : {}),
             temperature: 0.2,
-            max_tokens: 1400,
+            max_tokens: 1200,
           });
           lastError = undefined;
           break;
@@ -163,17 +163,25 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
           lastError = err;
           const status = (err as { status?: number })?.status;
           const msg = err instanceof Error ? err.message : String(err);
-          const isDailyOrMissing =
+          const isFallbackError =
+            status === 429 ||
             status === 404 ||
-            (status === 429 && /requests per day|RPD|model_not_found/i.test(msg));
+            (status === 400 &&
+              /output_parse_failed|tool_use_failed|Parsing failed|Failed to call a function/i.test(
+                msg
+              ));
 
-          if ((status === 429 || isDailyOrMissing) && activeModelIdx + 1 < candidateModels.length) {
+          if (isFallbackError && activeModelIdx + 1 < candidateModels.length) {
             activeModelIdx += 1;
             switchedModel = true;
             break;
           }
 
-          const isRetryable = status === 429 || (status !== undefined && status >= 500) || status === undefined;
+          const isRetryable =
+            status === 429 ||
+            status === 400 ||
+            (status !== undefined && status >= 500) ||
+            status === undefined;
           if (!isRetryable || attempt === 1) break;
           await new Promise((r) => setTimeout(r, 1200));
         }
@@ -253,7 +261,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
               toolOutputObj = {
                 city: (parsedArgs.city as string) ?? params.user.city,
                 count: list.length,
-                restaurants: list.map((r) => ({
+                restaurants: list.slice(0, 8).map((r) => ({
                   id: r.id,
                   name: r.name,
                   cuisine: r.cuisine,
@@ -263,6 +271,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
                   eta_minutes: r.eta_minutes,
                   eta_label: r.eta_label,
                   safe_dish_count: r.safe_dish_count,
+                  matching_dishes: r.matching_dishes,
                   description: r.sanitized_description ?? r.description,
                   injection_flagged: r.injection_flagged,
                 })),

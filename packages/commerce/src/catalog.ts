@@ -38,7 +38,12 @@ export interface DishWithSafety extends Dish {
 }
 
 function normalizeFoodQuery(raw: string): string {
-  const lower = raw.trim().toLowerCase();
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[?!.,;:'"()]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const aliases: Array<[RegExp, string]> = [
     [/\bbiriyani\b/g, 'biryani'],
     [/\bbriyani\b/g, 'biryani'],
@@ -47,18 +52,54 @@ function normalizeFoodQuery(raw: string): string {
     [/\bparotta\b/g, 'paratha'],
     [/\bchapathi\b/g, 'chapati'],
   ];
-  let out = lower;
+  let out = cleaned;
   for (const [pattern, replacement] of aliases) {
     out = out.replace(pattern, replacement);
   }
   return out;
 }
 
+const STOP_WORDS = new Set([
+  'the',
+  'a',
+  'an',
+  'for',
+  'with',
+  'and',
+  'or',
+  'me',
+  'something',
+  'some',
+  'good',
+  'mild',
+  'less',
+  'spicy',
+  'food',
+  'dish',
+  'meal',
+  'eat',
+]);
+
+function extractMeaningfulTokens(normalizedQuery: string): string[] {
+  return normalizedQuery
+    .split(/\s+/)
+    .filter((t) => t.length >= 3 && !STOP_WORDS.has(t));
+}
+
+function textMatchesQueryOrTokens(text: string, normalizedQuery: string, allowTokenFallback: boolean): boolean {
+  if (!normalizedQuery) return true;
+  const hay = text.toLowerCase();
+  if (hay.includes(normalizedQuery)) return true;
+  if (!allowTokenFallback || !normalizedQuery.includes(' ')) return false;
+  const tokens = extractMeaningfulTokens(normalizedQuery);
+  return tokens.some((tok) => hay.includes(tok));
+}
+
 export async function searchRestaurants(
   db: DatabaseClient,
   user: UserProfile,
   params: SearchRestaurantsParams = {}
-): Promise<RestaurantWithEta[]> {
+): Promise<Array<RestaurantWithEta & { matching_dishes?: string[] }>> {
   const targetCity = params.city ? normalizeCity(params.city) : user.city;
   const conditions: string[] = ['r.city = $1'];
   const values: unknown[] = [targetCity];
@@ -82,25 +123,55 @@ export async function searchRestaurants(
     values.push(Math.max(0, Math.min(5, params.min_rating)));
     idx++;
   }
-  if (params.query) {
+
+  const normalizedQuery = params.query ? normalizeFoodQuery(params.query) : '';
+  const baseConditions = [...conditions];
+  const baseValues = [...values];
+
+  if (normalizedQuery) {
     conditions.push(
       `(LOWER(r.name) LIKE $${idx} OR LOWER(r.cuisine) LIKE $${idx} OR EXISTS (
         SELECT 1 FROM dishes d2 WHERE d2.restaurant_id = r.id AND LOWER(d2.name) LIKE $${idx}
       ))`
     );
-    values.push(`%${normalizeFoodQuery(params.query)}%`);
+    values.push(`%${normalizedQuery}%`);
     idx++;
   }
 
-  const sql = `
-    SELECT r.*,
-      COALESCE((SELECT ROUND(AVG(d.prep_minutes))::INT FROM dishes d WHERE d.restaurant_id = r.id), 18) AS avg_prep
-    FROM restaurants r
-    WHERE ${conditions.join(' AND ')}
-    ORDER BY r.is_open DESC, r.rating DESC, r.id ASC
-  `;
+  const runSearchQuery = async (conds: string[], vals: unknown[]) => {
+    const sql = `
+      SELECT r.*,
+        COALESCE((SELECT ROUND(AVG(d.prep_minutes))::INT FROM dishes d WHERE d.restaurant_id = r.id), 18) AS avg_prep
+      FROM restaurants r
+      WHERE ${conds.join(' AND ')}
+      ORDER BY r.is_open DESC, r.rating DESC, r.id ASC
+    `;
+    return db.query<Restaurant & { avg_prep: number }>(sql, vals);
+  };
 
-  const res = await db.query<Restaurant & { avg_prep: number }>(sql, values);
+  let res = await runSearchQuery(conditions, values);
+
+  // If a multi-word query returned 0 exact substring matches (e.g. "chicken tikka"), match any meaningful keyword token
+  let usedTokenFallback = false;
+  if (res.rows.length === 0 && normalizedQuery.includes(' ')) {
+    const tokens = extractMeaningfulTokens(normalizedQuery);
+    if (tokens.length > 0) {
+      usedTokenFallback = true;
+      const tokenClauses: string[] = [];
+      const tokenValues = [...baseValues];
+      let tIdx = tokenValues.length + 1;
+      for (const tok of tokens.slice(0, 3)) {
+        tokenClauses.push(
+          `(LOWER(r.name) LIKE $${tIdx} OR LOWER(r.cuisine) LIKE $${tIdx} OR EXISTS (
+            SELECT 1 FROM dishes d2 WHERE d2.restaurant_id = r.id AND LOWER(d2.name) LIKE $${tIdx}
+          ))`
+        );
+        tokenValues.push(`%${tok}%`);
+        tIdx++;
+      }
+      res = await runSearchQuery([...baseConditions, `(${tokenClauses.join(' OR ')})`], tokenValues);
+    }
+  }
 
   // Pre-fetch dishes for the matched restaurants so we can compute accurate safe-dish counts
   const restaurantIds = res.rows.map((r) => r.id);
@@ -118,20 +189,22 @@ export async function searchRestaurants(
     }
   }
 
-  const enriched: RestaurantWithEta[] = [];
+  const enriched: Array<RestaurantWithEta & { matching_dishes?: string[] }> = [];
 
   for (const r of res.rows) {
     const restaurantDishes = dishesByRestaurant.get(r.id) ?? [];
-    const safeDishes = restaurantDishes.filter((d) => {
+    const restaurantMetaMatches =
+      textMatchesQueryOrTokens(r.name, normalizedQuery, usedTokenFallback) ||
+      textMatchesQueryOrTokens(r.cuisine, normalizedQuery, usedTokenFallback);
+    const dishQueryMatches = restaurantDishes.filter((d) => {
       if (params.veg_only && d.veg_type !== 'veg') return false;
       if (params.jain_only && !d.jain_friendly) return false;
       if (params.max_dish_price != null && d.price > params.max_dish_price) return false;
       if (params.min_spice != null && d.spice_level < params.min_spice) return false;
       if (
-        params.query &&
-        !r.name.toLowerCase().includes(params.query.toLowerCase()) &&
-        !r.cuisine.toLowerCase().includes(params.query.toLowerCase()) &&
-        !d.name.toLowerCase().includes(params.query.toLowerCase())
+        normalizedQuery &&
+        !restaurantMetaMatches &&
+        !textMatchesQueryOrTokens(d.name, normalizedQuery, usedTokenFallback)
       ) {
         return false;
       }
@@ -142,6 +215,7 @@ export async function searchRestaurants(
       });
       return decision.allowed;
     });
+    const safeDishes = dishQueryMatches;
 
     // When filtering by dish attributes, skip restaurants with 0 matching safe dishes
     if (
@@ -193,6 +267,10 @@ export async function searchRestaurants(
       eta_minutes: eta.eta_minutes,
       eta_label: eta.eta_label,
       safe_dish_count: safeDishes.length,
+      matching_dishes: safeDishes
+        .filter((d) => !normalizedQuery || textMatchesQueryOrTokens(d.name, normalizedQuery, true))
+        .slice(0, 4)
+        .map((d) => `${d.name} (₹${d.price}, Spice ${d.spice_level}/5)`),
     });
   }
 
@@ -253,6 +331,10 @@ export async function getMenu(
 
   let blockedCount = 0;
   const dishes: DishWithSafety[] = [];
+  const normalizedMenuQuery = params.query ? normalizeFoodQuery(params.query) : '';
+  const hasExactMenuMatch =
+    !normalizedMenuQuery ||
+    dishRes.rows.some((d) => d.name.toLowerCase().includes(normalizedMenuQuery));
 
   for (const d of dishRes.rows) {
     if (params.veg_type && d.veg_type !== params.veg_type) continue;
@@ -260,7 +342,12 @@ export async function getMenu(
     if (params.max_price != null && d.price > params.max_price) continue;
     if (params.min_spice != null && d.spice_level < params.min_spice) continue;
     if (params.max_spice != null && d.spice_level > params.max_spice) continue;
-    if (params.query && !d.name.toLowerCase().includes(params.query.trim().toLowerCase())) continue;
+    if (
+      normalizedMenuQuery &&
+      !textMatchesQueryOrTokens(d.name, normalizedMenuQuery, !hasExactMenuMatch)
+    ) {
+      continue;
+    }
 
     // Evaluate dish safety against user diet + allergens (separate from restaurant open check so UI/agent sees dish compatibility)
     const decision = validateDishForUser({
