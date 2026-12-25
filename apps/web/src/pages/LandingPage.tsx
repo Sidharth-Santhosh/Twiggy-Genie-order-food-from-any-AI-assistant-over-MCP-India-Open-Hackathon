@@ -135,7 +135,7 @@ export function LandingPage() {
   const scenario = SCENARIOS[activeScenario];
 
   return (
-    <div className="min-h-screen bg-[#F2F7F3] text-[#152218]">
+    <div className="min-h-screen bg-[#F2F7F3] text-[#152218] dark:bg-[#0B150E] dark:text-[#ECF5EE] transition-colors duration-200">
       {/* BOTANICAL BENTO HERO */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 pb-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -144,26 +144,26 @@ export function LandingPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
-            className="lg:col-span-7 bg-white rounded-[28px] border border-[#DDE8E0] p-7 sm:p-10 shadow-sm flex flex-col justify-between"
+            className="lg:col-span-7 bg-white dark:bg-[#122017] rounded-[28px] border border-[#DDE8E0] dark:border-[#233A2B] p-7 sm:p-10 shadow-sm flex flex-col justify-between"
           >
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E7F3EA] border border-[#C8E1CF] text-[#1E6F3D] text-xs font-semibold mb-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E7F3EA] dark:bg-[#183824] border border-[#C8E1CF] dark:border-[#2A5339] text-[#1E6F3D] dark:text-[#6EE79D] text-xs font-semibold mb-5">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 MCP-Powered Food Commerce • 120 Kitchens • 3,000 Verified Dishes
               </div>
 
-              <h1 className="text-3xl sm:text-[44px] font-extrabold tracking-tight text-[#152218] leading-[1.12]">
+              <h1 className="text-3xl sm:text-[44px] font-extrabold tracking-tight text-[#152218] dark:text-[#ECF5EE] leading-[1.12]">
                 One conversation.
                 <br />
                 Every craving,{" "}
-                <span className="text-[#1E6F3D]">safely delivered.</span>
+                <span className="text-[#1E6F3D] dark:text-[#4ADE80]">safely delivered.</span>
               </h1>
 
-              <p className="mt-4 text-sm sm:text-base text-[#55685B] max-w-xl leading-relaxed">
+              <p className="mt-4 text-sm sm:text-base text-[#55685B] dark:text-[#9BB5A4] max-w-xl leading-relaxed">
                 Tell Twiggy Genie your craving, allergies, and rupee budget — or browse curated
                 kitchens yourself. Every ingredient check, price calculation, and order confirmation
                 is verified deterministically on the backend over{" "}
-                <code className="text-xs font-mono bg-[#EEF6F0] text-[#1E6F3D] px-1.5 py-0.5 rounded">
+                <code className="text-xs font-mono bg-[#EEF6F0] dark:bg-[#183824] text-[#1E6F3D] dark:text-[#6EE79D] px-1.5 py-0.5 rounded">
                   /mcp
                 </code>
                 .
@@ -172,18 +172,18 @@ export function LandingPage() {
               {/* Unified Search + City Pill */}
               <form
                 onSubmit={handleSearch}
-                className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl bg-[#F2F7F3] border border-[#DDE8E0] focus-within:border-[#1E6F3D] transition-colors"
+                className="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl bg-[#F2F7F3] dark:bg-[#0E1A12] border border-[#DDE8E0] dark:border-[#233A2B] focus-within:border-[#1E6F3D] dark:focus-within:border-[#4ADE80] transition-colors"
               >
-                <div className="flex items-center gap-2 px-3 py-2 bg-white rounded-xl border border-[#E2ECE5] sm:w-44 shrink-0">
-                  <MapPin className="w-4 h-4 text-[#1E6F3D] shrink-0" />
+                <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-[#182B1F] rounded-xl border border-[#E2ECE5] dark:border-[#284231] sm:w-44 shrink-0">
+                  <MapPin className="w-4 h-4 text-[#1E6F3D] dark:text-[#6EE79D] shrink-0" />
                   <select
                     aria-label="Select delivery city"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full bg-transparent text-xs font-semibold text-[#152218] focus:outline-none"
+                    className="w-full bg-transparent text-xs font-semibold text-[#152218] dark:text-[#ECF5EE] focus:outline-none"
                   >
                     {CITIES.map((c) => (
-                      <option key={c} value={c}>
+                      <option key={c} value={c} className="dark:bg-[#122017] dark:text-[#ECF5EE]">
                         {c}
                       </option>
                     ))}
@@ -191,18 +191,18 @@ export function LandingPage() {
                 </div>
 
                 <div className="flex items-center gap-2 px-2 flex-1">
-                  <Search className="w-4 h-4 text-[#55685B] shrink-0" />
+                  <Search className="w-4 h-4 text-[#55685B] dark:text-[#9BB5A4] shrink-0" />
                   <input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search spicy paneer, biryani, masala dosa, or kitchen..."
-                    className="w-full bg-transparent py-2 text-sm text-[#152218] placeholder-[#6B7E71] focus:outline-none"
+                    className="w-full bg-transparent py-2 text-sm text-[#152218] dark:text-[#ECF5EE] placeholder-[#6B7E71] dark:placeholder-[#7A9684] focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-[#1E6F3D] hover:bg-[#16572F] text-white text-sm font-semibold transition-colors shrink-0"
+                  className="px-5 py-2.5 rounded-xl bg-[#1E6F3D] hover:bg-[#16572F] dark:bg-[#238649] dark:hover:bg-[#1E6F3D] text-white text-sm font-semibold transition-colors shrink-0"
                 >
                   Search Kitchens
                 </button>
@@ -210,10 +210,10 @@ export function LandingPage() {
             </div>
 
             {/* Dual Clear Actions */}
-            <div className="mt-7 pt-6 border-t border-[#E6EFE9] flex flex-wrap items-center gap-3">
+            <div className="mt-7 pt-6 border-t border-[#E6EFE9] dark:border-[#233A2B] flex flex-wrap items-center gap-3">
               <Link
                 to={user ? "/workspace" : "/auth"}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#1E6F3D] hover:bg-[#16572F] text-white text-sm font-semibold shadow-sm transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#1E6F3D] hover:bg-[#16572F] dark:bg-[#238649] dark:hover:bg-[#1E6F3D] text-white text-sm font-semibold shadow-sm transition-colors"
               >
                 <Sparkles className="w-4 h-4" />
                 {user ? "Open Order Concierge" : "Start Safe Ordering"}
@@ -221,7 +221,7 @@ export function LandingPage() {
               </Link>
               <Link
                 to="/restaurants"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#E7F3EA] hover:bg-[#D7EBDC] text-[#1E6F3D] text-sm font-semibold transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#E7F3EA] hover:bg-[#D7EBDC] dark:bg-[#183824] dark:hover:bg-[#1F472E] text-[#1E6F3D] dark:text-[#6EE79D] text-sm font-semibold transition-colors"
               >
                 Browse All 120 Kitchens
               </Link>
@@ -304,10 +304,10 @@ export function LandingPage() {
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#152218]">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#152218] dark:text-[#ECF5EE]">
               Order our best food options
             </h2>
-            <p className="text-xs text-[#55685B] mt-0.5">
+            <p className="text-xs text-[#55685B] dark:text-[#9BB5A4] mt-0.5">
               Tap any craving category to inspect real open kitchens and verified menus
             </p>
           </div>
@@ -316,7 +316,7 @@ export function LandingPage() {
               type="button"
               onClick={() => scrollContainer(catScrollRef, -1)}
               aria-label="Scroll cravings left"
-              className="w-9 h-9 rounded-full bg-white border border-[#DDE8E0] hover:border-[#1E6F3D] flex items-center justify-center text-[#152218] transition-colors"
+              className="w-9 h-9 rounded-full bg-white dark:bg-[#122017] border border-[#DDE8E0] dark:border-[#233A2B] hover:border-[#1E6F3D] dark:hover:border-[#4ADE80] flex items-center justify-center text-[#152218] dark:text-[#ECF5EE] transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -324,7 +324,7 @@ export function LandingPage() {
               type="button"
               onClick={() => scrollContainer(catScrollRef, 1)}
               aria-label="Scroll cravings right"
-              className="w-9 h-9 rounded-full bg-white border border-[#DDE8E0] hover:border-[#1E6F3D] flex items-center justify-center text-[#152218] transition-colors"
+              className="w-9 h-9 rounded-full bg-white dark:bg-[#122017] border border-[#DDE8E0] dark:border-[#233A2B] hover:border-[#1E6F3D] dark:hover:border-[#4ADE80] flex items-center justify-center text-[#152218] dark:text-[#ECF5EE] transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -346,9 +346,9 @@ export function LandingPage() {
                   }`
                 )
               }
-              className="group shrink-0 w-[132px] bg-white hover:border-[#1E6F3D] border border-[#DDE8E0] rounded-2xl p-3 flex flex-col items-center gap-2.5 shadow-sm transition-all"
+              className="group shrink-0 w-[132px] bg-white dark:bg-[#122017] hover:border-[#1E6F3D] dark:hover:border-[#4ADE80] border border-[#DDE8E0] dark:border-[#233A2B] rounded-2xl p-3 flex flex-col items-center gap-2.5 shadow-sm transition-all"
             >
-              <div className="w-20 h-20 rounded-full bg-[#EEF6F0] p-1 overflow-hidden">
+              <div className="w-20 h-20 rounded-full bg-[#EEF6F0] dark:bg-[#182B1F] p-1 overflow-hidden">
                 <img
                   src={cat.image}
                   alt={cat.label}
@@ -356,7 +356,7 @@ export function LandingPage() {
                   className="w-full h-full object-cover rounded-full group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              <span className="text-xs font-semibold text-[#152218] group-hover:text-[#1E6F3D] text-center line-clamp-1">
+              <span className="text-xs font-semibold text-[#152218] dark:text-[#ECF5EE] group-hover:text-[#1E6F3D] dark:group-hover:text-[#6EE79D] text-center line-clamp-1">
                 {cat.label}
               </span>
             </button>
@@ -368,17 +368,17 @@ export function LandingPage() {
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#152218]">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#152218] dark:text-[#ECF5EE]">
               Popular kitchens in {city === "All Cities" ? "your network" : city}
             </h2>
-            <p className="text-xs text-[#55685B] mt-0.5">
+            <p className="text-xs text-[#55685B] dark:text-[#9BB5A4] mt-0.5">
               Live availability, preparation estimates, and safety metadata from our database
             </p>
           </div>
           <div className="flex items-center gap-2">
             <Link
               to="/restaurants"
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-[#1E6F3D] hover:underline mr-2"
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-[#1E6F3D] dark:text-[#6EE79D] hover:underline mr-2"
             >
               See All <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -386,7 +386,7 @@ export function LandingPage() {
               type="button"
               onClick={() => scrollContainer(kitchenScrollRef, -1)}
               aria-label="Scroll kitchens left"
-              className="w-9 h-9 rounded-full bg-white border border-[#DDE8E0] hover:border-[#1E6F3D] flex items-center justify-center text-[#152218] transition-colors"
+              className="w-9 h-9 rounded-full bg-white dark:bg-[#122017] border border-[#DDE8E0] dark:border-[#233A2B] hover:border-[#1E6F3D] dark:hover:border-[#4ADE80] flex items-center justify-center text-[#152218] dark:text-[#ECF5EE] transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -394,7 +394,7 @@ export function LandingPage() {
               type="button"
               onClick={() => scrollContainer(kitchenScrollRef, 1)}
               aria-label="Scroll kitchens right"
-              className="w-9 h-9 rounded-full bg-white border border-[#DDE8E0] hover:border-[#1E6F3D] flex items-center justify-center text-[#152218] transition-colors"
+              className="w-9 h-9 rounded-full bg-white dark:bg-[#122017] border border-[#DDE8E0] dark:border-[#233A2B] hover:border-[#1E6F3D] dark:hover:border-[#4ADE80] flex items-center justify-center text-[#152218] dark:text-[#ECF5EE] transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -409,9 +409,9 @@ export function LandingPage() {
             <div
               key={r.id}
               onClick={() => navigate(`/restaurants?q=${encodeURIComponent(r.name)}`)}
-              className="group cursor-pointer shrink-0 w-[280px] bg-white rounded-3xl border border-[#DDE8E0] hover:border-[#1E6F3D] overflow-hidden shadow-sm transition-all flex flex-col justify-between"
+              className="group cursor-pointer shrink-0 w-[280px] bg-white dark:bg-[#122017] rounded-3xl border border-[#DDE8E0] dark:border-[#233A2B] hover:border-[#1E6F3D] dark:hover:border-[#4ADE80] overflow-hidden shadow-sm transition-all flex flex-col justify-between"
             >
-              <div className="relative h-40 overflow-hidden bg-[#E7F3EA]">
+              <div className="relative h-40 overflow-hidden bg-[#E7F3EA] dark:bg-[#182B1F]">
                 <CuisineImage
                   cuisine={r.cuisine}
                   alt={r.name}
@@ -421,14 +421,14 @@ export function LandingPage() {
                   <span
                     className={`px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-sm ${
                       r.is_open
-                        ? "bg-white/95 text-[#1E6F3D]"
-                        : "bg-rose-50/95 text-rose-700"
+                        ? "bg-white/95 text-[#1E6F3D] dark:bg-[#101D14]/90 dark:text-[#6EE79D]"
+                        : "bg-rose-50/95 text-rose-700 dark:bg-rose-950/90 dark:text-rose-200"
                     }`}
                   >
                     {r.is_open ? "Open Now" : "Closed"}
                   </span>
                 </div>
-                <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 text-[#152218] text-xs font-bold flex items-center gap-1 shadow-sm">
+                <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 dark:bg-[#101D14]/90 text-[#152218] dark:text-[#ECF5EE] text-xs font-bold flex items-center gap-1 shadow-sm">
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                   {Number(r.rating).toFixed(1)}
                 </div>
@@ -436,21 +436,21 @@ export function LandingPage() {
 
               <div className="p-4 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="font-bold text-[#152218] text-sm truncate group-hover:text-[#1E6F3D] transition-colors">
+                  <h3 className="font-bold text-[#152218] dark:text-[#ECF5EE] text-sm truncate group-hover:text-[#1E6F3D] dark:group-hover:text-[#6EE79D] transition-colors">
                     {r.name}
                   </h3>
-                  <p className="text-xs text-[#55685B] truncate mt-0.5">
+                  <p className="text-xs text-[#55685B] dark:text-[#9BB5A4] truncate mt-0.5">
                     {r.cuisine} • {r.city}
                   </p>
-                  <div className="mt-2 flex items-center gap-3 text-[11px] font-medium text-[#55685B]">
-                    <span className="inline-flex items-center gap-1 text-[#1E6F3D] font-semibold">
+                  <div className="mt-2 flex items-center gap-3 text-[11px] font-medium text-[#55685B] dark:text-[#9BB5A4]">
+                    <span className="inline-flex items-center gap-1 text-[#1E6F3D] dark:text-[#6EE79D] font-semibold">
                       <Clock className="w-3 h-3" />
                       {r.eta_minutes}m ETA
                     </span>
                     <span>{r.distance_km} km • {r.safe_dish_count ?? 0} safe</span>
                   </div>
                 </div>
-                <span className="w-9 h-9 rounded-full bg-[#1E6F3D] group-hover:bg-[#16572F] text-white flex items-center justify-center shrink-0 transition-colors">
+                <span className="w-9 h-9 rounded-full bg-[#1E6F3D] group-hover:bg-[#16572F] dark:bg-[#238649] dark:group-hover:bg-[#1E6F3D] text-white flex items-center justify-center shrink-0 transition-colors">
                   <ArrowRight className="w-4 h-4" />
                 </span>
               </div>
@@ -461,13 +461,13 @@ export function LandingPage() {
 
       {/* INTERACTIVE 3-SCENARIO MCP PROTOCOL EXPLORER */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8">
-        <div className="bg-white rounded-[28px] border border-[#DDE8E0] p-6 sm:p-10 shadow-sm">
+        <div className="bg-white dark:bg-[#122017] rounded-[28px] border border-[#DDE8E0] dark:border-[#233A2B] p-6 sm:p-10 shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-[#1E6F3D] mb-1">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#1E6F3D] dark:text-[#6EE79D] mb-1">
                 How MCP & Server Guardrails Work
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#152218]">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#152218] dark:text-[#ECF5EE]">
                 Inspect Real Tool Execution Pipelines
               </h2>
             </div>
@@ -480,8 +480,8 @@ export function LandingPage() {
                   onClick={() => setActiveScenario(idx)}
                   className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${
                     activeScenario === idx
-                      ? "bg-[#1E6F3D] text-white shadow-sm"
-                      : "bg-[#EEF6F0] text-[#55685B] hover:text-[#152218]"
+                      ? "bg-[#1E6F3D] text-white shadow-sm dark:bg-[#238649]"
+                      : "bg-[#EEF6F0] text-[#55685B] hover:text-[#152218] dark:bg-[#182B1F] dark:text-[#9BB5A4] dark:hover:text-[#ECF5EE]"
                   }`}
                 >
                   {s.badge}
@@ -491,18 +491,18 @@ export function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5 rounded-2xl bg-[#F2F7F3] border border-[#DDE8E0] p-5">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#1E6F3D] mb-2">
+            <div className="lg:col-span-5 rounded-2xl bg-[#F2F7F3] dark:bg-[#0E1A12] border border-[#DDE8E0] dark:border-[#233A2B] p-5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#1E6F3D] dark:text-[#6EE79D] mb-2">
                 User Prompt
               </div>
-              <p className="text-sm font-medium text-[#152218] leading-relaxed">
+              <p className="text-sm font-medium text-[#152218] dark:text-[#ECF5EE] leading-relaxed">
                 “{scenario.prompt}”
               </p>
-              <div className="mt-5 pt-4 border-t border-[#DDE8E0] flex items-center justify-between">
-                <span className="text-xs text-[#55685B]">Run live against real DB</span>
+              <div className="mt-5 pt-4 border-t border-[#DDE8E0] dark:border-[#233A2B] flex items-center justify-between">
+                <span className="text-xs text-[#55685B] dark:text-[#9BB5A4]">Run live against real DB</span>
                 <Link
                   to={user ? "/workspace" : "/auth"}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E6F3D] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1E6F3D] dark:text-[#6EE79D] hover:underline"
                 >
                   Test in Concierge <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
@@ -516,11 +516,13 @@ export function LandingPage() {
                 return (
                   <div
                     key={st.tool + idx}
-                    className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#F8FBF9] border border-[#E2ECE5]"
+                    className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#F8FBF9] dark:bg-[#15241B] border border-[#E2ECE5] dark:border-[#233A2B]"
                   >
                     <div
                       className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                        blocked ? "bg-rose-100 text-rose-700" : "bg-[#E7F3EA] text-[#1E6F3D]"
+                        blocked
+                          ? "bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300"
+                          : "bg-[#E7F3EA] text-[#1E6F3D] dark:bg-[#183824] dark:text-[#6EE79D]"
                       }`}
                     >
                       {blocked ? (
@@ -530,10 +532,10 @@ export function LandingPage() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <code className="text-xs font-mono font-bold text-[#1E6F3D]">
+                      <code className="text-xs font-mono font-bold text-[#1E6F3D] dark:text-[#6EE79D]">
                         {idx + 1}. {st.tool}()
                       </code>
-                      <p className="text-xs text-[#55685B] mt-0.5 leading-relaxed">
+                      <p className="text-xs text-[#55685B] dark:text-[#9BB5A4] mt-0.5 leading-relaxed">
                         {st.summary}
                       </p>
                     </div>
@@ -548,10 +550,10 @@ export function LandingPage() {
       {/* 6 ARCHITECTURE & SAFETY CARDS */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-4 pb-16">
         <div className="mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-[#152218]">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#152218] dark:text-[#ECF5EE]">
             Built for Verifiable Agentic Safety
           </h2>
-          <p className="text-xs text-[#55685B] mt-0.5">
+          <p className="text-xs text-[#55685B] dark:text-[#9BB5A4] mt-0.5">
             Every rule is enforced server-side in PostgreSQL & our deterministic Safety Engine
           </p>
         </div>
@@ -562,13 +564,17 @@ export function LandingPage() {
             return (
               <div
                 key={cap.title}
-                className="bg-white rounded-3xl border border-[#DDE8E0] p-6 shadow-sm hover:border-[#1E6F3D] transition-colors"
+                className="bg-white dark:bg-[#122017] rounded-3xl border border-[#DDE8E0] dark:border-[#233A2B] p-6 shadow-sm hover:border-[#1E6F3D] dark:hover:border-[#4ADE80] transition-colors"
               >
-                <div className="w-11 h-11 rounded-2xl bg-[#E7F3EA] text-[#1E6F3D] flex items-center justify-center mb-4">
+                <div className="w-11 h-11 rounded-2xl bg-[#E7F3EA] dark:bg-[#183824] text-[#1E6F3D] dark:text-[#6EE79D] flex items-center justify-center mb-4">
                   <Icon className="w-5 h-5" />
                 </div>
-                <h3 className="font-bold text-[#152218] text-base mb-1.5">{cap.title}</h3>
-                <p className="text-xs text-[#55685B] leading-relaxed">{cap.description}</p>
+                <h3 className="font-bold text-[#152218] dark:text-[#ECF5EE] text-base mb-1.5">
+                  {cap.title}
+                </h3>
+                <p className="text-xs text-[#55685B] dark:text-[#9BB5A4] leading-relaxed">
+                  {cap.description}
+                </p>
               </div>
             );
           })}

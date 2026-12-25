@@ -119,14 +119,14 @@ export function AuthPage() {
     <div className="mx-auto flex min-h-[calc(100vh-72px)] max-w-5xl items-center px-4 py-12 sm:px-6">
       <div className="grid w-full gap-8 lg:grid-cols-12">
         <div className="flex flex-col justify-center lg:col-span-5">
-          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#E7F3EA] px-3 py-1 text-xs font-semibold text-[#1E6F3D]">
+          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#E7F3EA] dark:bg-[#183824] px-3 py-1 text-xs font-semibold text-[#1E6F3D] dark:text-[#6EE79D]">
             <ShieldCheck className="h-3.5 w-3.5" />
             Personalized Food Safety
           </span>
-          <h1 className="mt-4 font-display text-3xl font-bold text-[#152218]">
+          <h1 className="mt-4 font-display text-3xl font-bold text-[#152218] dark:text-[#ECF5EE]">
             Your Taste & Safety Profile
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+          <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-[#9BB5A4]">
             Save your dietary preference, allergies, delivery neighborhood, and budget once—Genie
             enforces them automatically on every recommendation and order.
           </p>
@@ -151,27 +151,29 @@ export function AuthPage() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-[#DDE8E0] bg-white p-6 text-[#152218] shadow-lg sm:p-8 lg:col-span-7">
+        <div className="rounded-3xl border border-[#DDE8E0] bg-white p-6 text-[#152218] shadow-lg dark:border-[#233A2B] dark:bg-[#122017] dark:text-[#ECF5EE] sm:p-8 lg:col-span-7">
           <div className="mb-5">
-            <h2 className="font-display text-2xl font-bold text-[#152218]">
+            <h2 className="font-display text-2xl font-bold text-[#152218] dark:text-[#ECF5EE]">
               {mode === 'login' ? 'Welcome Back 👋' : 'Create Account'}
             </h2>
-            <p className="mt-1 text-xs text-[#55685B]">
+            <p className="mt-1 text-xs text-[#55685B] dark:text-[#9BB5A4]">
               {mode === 'login'
                 ? 'Sign in to your Twiggy Genie account'
                 : 'Create an account to start safe MCP food ordering'}
             </p>
           </div>
 
-          <div className="flex rounded-full bg-[#EEF6F0] p-1">
+          <div className="flex rounded-full bg-[#EEF6F0] dark:bg-[#0E1A12] p-1">
             <button
               type="button"
               onClick={() => {
                 setMode('login');
                 setError(null);
               }}
-              className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-                mode === 'login' ? 'bg-[#1E6F3D] text-white shadow-xs' : 'text-slate-600'
+              className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
+                mode === 'login'
+                  ? 'bg-[#1E6F3D] text-white shadow-xs dark:bg-[#238649]'
+                  : 'text-slate-600 dark:text-[#9BB5A4]'
               }`}
             >
               Sign In
@@ -182,8 +184,10 @@ export function AuthPage() {
                 setMode('signup');
                 setError(null);
               }}
-              className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${
-                mode === 'signup' ? 'bg-[#1E6F3D] text-white shadow-xs' : 'text-slate-600'
+              className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
+                mode === 'signup'
+                  ? 'bg-[#1E6F3D] text-white shadow-xs dark:bg-[#238649]'
+                  : 'text-slate-600 dark:text-[#9BB5A4]'
               }`}
             >
               Create Account
@@ -191,7 +195,7 @@ export function AuthPage() {
           </div>
 
           {error && (
-            <div className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <div className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200">
               {error}
             </div>
           )}
@@ -200,7 +204,7 @@ export function AuthPage() {
             type="button"
             onClick={handleGoogleSignIn}
             disabled={submitting}
-            className="mt-5 flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#152218] shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
+            className="mt-5 flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#152218] shadow-xs transition hover:bg-slate-50 disabled:opacity-60 dark:border-[#284231] dark:bg-[#182B1F] dark:text-[#ECF5EE] dark:hover:bg-[#1F3627]"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -223,31 +227,31 @@ export function AuthPage() {
             Continue with Google
           </button>
 
-          <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-            <div className="h-px flex-1 bg-slate-200" />
+          <div className="my-5 flex items-center gap-3 text-xs text-slate-400 dark:text-[#7A9684]">
+            <div className="h-px flex-1 bg-slate-200 dark:bg-[#233A2B]" />
             <span>or continue with email</span>
-            <div className="h-px flex-1 bg-slate-200" />
+            <div className="h-px flex-1 bg-slate-200 dark:bg-[#233A2B]" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'signup' && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Full Name</label>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-[#C8DDD0]">Full Name</label>
                   <input
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ananya Rao"
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:focus:border-[#4ADE80]"
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">City</label>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-[#C8DDD0]">City</label>
                   <select
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:focus:border-[#4ADE80]"
                   >
                     {CITIES.map((c) => (
                       <option key={c} value={c}>
@@ -261,18 +265,18 @@ export function AuthPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-semibold text-slate-700">Email</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-[#C8DDD0]">Email</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:focus:border-[#4ADE80]"
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-700">Password</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-[#C8DDD0]">Password</label>
                 <input
                   type="password"
                   required
@@ -280,7 +284,7 @@ export function AuthPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min 6 characters"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:focus:border-[#4ADE80]"
                 />
               </div>
             </div>
@@ -289,28 +293,28 @@ export function AuthPage() {
               <>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="text-xs font-semibold text-slate-700">Delivery Address</label>
+                    <label className="text-xs font-semibold text-slate-700 dark:text-[#C8DDD0]">Delivery Address</label>
                     <input
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="12th Main, Indiranagar"
-                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
+                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:focus:border-[#4ADE80]"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-700">Default Budget (₹)</label>
+                    <label className="text-xs font-semibold text-slate-700 dark:text-[#C8DDD0]">Default Budget (₹)</label>
                     <input
                       type="number"
                       min={50}
                       value={budget}
                       onChange={(e) => setBudget(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D]"
+                      className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:focus:border-[#4ADE80]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">Dietary Preference</label>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-[#C8DDD0]">Dietary Preference</label>
                   <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {DIET_OPTIONS.map((opt) => (
                       <button
@@ -319,8 +323,8 @@ export function AuthPage() {
                         onClick={() => setDiet(opt.value)}
                         className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                           diet === opt.value
-                            ? 'border-[#1E6F3D] bg-[#1E6F3D] text-white'
-                            : 'border-slate-300 bg-white text-slate-700'
+                            ? 'border-[#1E6F3D] bg-[#1E6F3D] text-white dark:border-[#238649] dark:bg-[#238649]'
+                            : 'border-slate-300 bg-white text-slate-700 dark:border-[#284231] dark:bg-[#182B1F] dark:text-[#C8DDD0]'
                         }`}
                       >
                         {opt.label}
@@ -330,7 +334,7 @@ export function AuthPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-[#C8DDD0]">
                     Declared Allergens (Enforced Server-Side)
                   </label>
                   <div className="mt-1.5 flex flex-wrap gap-2">
@@ -343,8 +347,8 @@ export function AuthPage() {
                           onClick={() => toggleAllergen(a)}
                           className={`rounded-full border px-3 py-1 text-xs font-medium capitalize transition ${
                             active
-                              ? 'border-amber-600 bg-amber-100 text-amber-900'
-                              : 'border-slate-300 bg-white text-slate-600'
+                              ? 'border-amber-600 bg-amber-100 text-amber-900 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-200'
+                              : 'border-slate-300 bg-white text-slate-600 dark:border-[#284231] dark:bg-[#182B1F] dark:text-[#9BB5A4]'
                           }`}
                         >
                           {a.replace('_', ' ')}

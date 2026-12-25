@@ -141,23 +141,23 @@ export function RestaurantsPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold text-[#152218]">
+          <h1 className="font-display text-3xl font-bold text-[#152218] dark:text-[#ECF5EE]">
             Curated Kitchens in {city}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-[#9BB5A4]">
             Explore 120 kitchens across 6 cities with live prep + delivery ETA and dietary safety
             filtering.
           </p>
         </div>
-        <div className="rounded-full bg-[#E7F3EA] px-3.5 py-1 font-mono text-xs font-bold text-[#1E6F3D]">
+        <div className="rounded-full bg-[#E7F3EA] px-3.5 py-1 font-mono text-xs font-bold text-[#1E6F3D] dark:bg-[#183824] dark:text-[#6EE79D]">
           {restaurants.length} kitchen(s) matching filters
         </div>
       </div>
 
       {/* Horizontal Scrolling Category Strip */}
-      <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-[#233A2B] dark:bg-[#122017]">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#9BB5A4]">
             What’s on your mind?
           </span>
           <div className="flex items-center gap-1.5">
@@ -165,7 +165,7 @@ export function RestaurantsPage() {
               type="button"
               onClick={() => scrollCategories(-1)}
               aria-label="Scroll categories left"
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-[#284231] dark:bg-[#182B1F] dark:text-[#ECF5EE] dark:hover:bg-[#1F3627]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
             </button>
@@ -173,7 +173,7 @@ export function RestaurantsPage() {
               type="button"
               onClick={() => scrollCategories(1)}
               aria-label="Scroll categories right"
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-[#284231] dark:bg-[#182B1F] dark:text-[#ECF5EE] dark:hover:bg-[#1F3627]"
             >
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
@@ -189,11 +189,11 @@ export function RestaurantsPage() {
             onClick={() => setQuery('')}
             className={`flex shrink-0 snap-start flex-col items-center gap-1.5 rounded-2xl border px-3 py-2 text-xs font-semibold transition ${
               query === ''
-                ? 'border-[#1E6F3D] bg-[#E7F3EA] text-[#1E6F3D]'
-                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
+                ? 'border-[#1E6F3D] bg-[#E7F3EA] text-[#1E6F3D] dark:border-[#4ADE80]/60 dark:bg-[#183824] dark:text-[#6EE79D]'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-[#233A2B] dark:bg-[#182B1F] dark:text-[#C8DDD0]'
             }`}
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-sm font-bold text-[#1E6F3D] shadow-xs">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-sm font-bold text-[#1E6F3D] shadow-xs dark:bg-[#122017] dark:text-[#6EE79D]">
               All
             </div>
             <span>All Dishes</span>
@@ -208,8 +208,8 @@ export function RestaurantsPage() {
                 onClick={() => setQuery(active ? '' : cat.query)}
                 className={`flex shrink-0 snap-start flex-col items-center gap-1.5 rounded-2xl border px-3 py-2 text-xs font-semibold transition ${
                   active
-                    ? 'border-[#1E6F3D] bg-[#E7F3EA] text-[#1E6F3D]'
-                    : 'border-transparent hover:bg-slate-50 text-slate-700'
+                    ? 'border-[#1E6F3D] bg-[#E7F3EA] text-[#1E6F3D] dark:border-[#4ADE80]/60 dark:bg-[#183824] dark:text-[#6EE79D]'
+                    : 'border-transparent hover:bg-slate-50 text-slate-700 dark:text-[#C8DDD0] dark:hover:bg-[#182B1F]'
                 }`}
               >
                 <img
@@ -225,21 +225,21 @@ export function RestaurantsPage() {
       </div>
 
       {/* Filters */}
-      <div className="mt-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:grid-cols-6">
+      <div className="mt-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-[#233A2B] dark:bg-[#122017] md:grid-cols-6">
         <div className="relative md:col-span-2">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400 dark:text-[#7A9684]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search restaurant or dish (e.g. Dosa, Biryani)..."
-            className="w-full rounded-xl border border-slate-200 bg-[#F2F7F3] py-2.5 pl-9 pr-3 text-xs text-[#152218] outline-none focus:border-[#1E6F3D]"
+            className="w-full rounded-xl border border-slate-200 bg-[#F2F7F3] py-2.5 pl-9 pr-3 text-xs text-[#152218] outline-none focus:border-[#1E6F3D] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:placeholder-[#7A9684] dark:focus:border-[#4ADE80]"
           />
         </div>
 
         <select
           value={city}
           onChange={(e) => setCity(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs font-medium text-[#152218]"
+          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs font-medium text-[#152218] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE]"
         >
           {CITIES.map((c) => (
             <option key={c} value={c}>
@@ -251,7 +251,7 @@ export function RestaurantsPage() {
         <select
           value={cuisine}
           onChange={(e) => setCuisine(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs font-medium text-[#152218]"
+          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs font-medium text-[#152218] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE]"
         >
           {CUISINES.map((c) => (
             <option key={c || 'all'} value={c}>
@@ -263,7 +263,7 @@ export function RestaurantsPage() {
         <select
           value={maxPriceBand}
           onChange={(e) => setMaxPriceBand(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs font-medium text-[#152218]"
+          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs font-medium text-[#152218] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE]"
         >
           <option value="">Any Price Band</option>
           <option value="1">₹ Budget (Band 1)</option>
@@ -277,19 +277,19 @@ export function RestaurantsPage() {
           placeholder="Max ETA (mins)"
           value={maxEta}
           onChange={(e) => setMaxEta(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs text-[#152218]"
+          className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3 py-2.5 text-xs text-[#152218] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:placeholder-[#7A9684]"
         />
 
         <div className="flex flex-wrap items-center gap-4 pt-1 md:col-span-6">
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#C8DDD0]">
             <input type="checkbox" checked={vegOnly} onChange={(e) => setVegOnly(e.target.checked)} />
             Veg-friendly
           </label>
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#C8DDD0]">
             <input type="checkbox" checked={jainOnly} onChange={(e) => setJainOnly(e.target.checked)} />
             Jain-friendly
           </label>
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-[#C8DDD0]">
             <input
               type="checkbox"
               checked={showClosed}
@@ -300,7 +300,7 @@ export function RestaurantsPage() {
           <select
             value={minRating}
             onChange={(e) => setMinRating(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-[#F2F7F3] px-2.5 py-1 text-xs font-medium text-[#152218]"
+            className="rounded-lg border border-slate-200 bg-[#F2F7F3] px-2.5 py-1 text-xs font-medium text-[#152218] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE]"
           >
             <option value="">Any Rating</option>
             <option value="4.5">4.5★ & up</option>
@@ -313,7 +313,7 @@ export function RestaurantsPage() {
       {/* Grid */}
       {loading ? (
         <div className="mt-12 flex justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E6F3D] border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E6F3D] dark:border-[#4ADE80] border-t-transparent" />
         </div>
       ) : (
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -322,16 +322,16 @@ export function RestaurantsPage() {
               key={r.id}
               type="button"
               onClick={() => openMenu(r.id)}
-              className="group overflow-hidden rounded-3xl border border-[#DDE8E0] bg-white text-left shadow-xs transition hover:-translate-y-0.5 hover:border-[#1E6F3D] hover:shadow-md flex flex-col justify-between"
+              className="group overflow-hidden rounded-3xl border border-[#DDE8E0] bg-white text-left shadow-xs transition hover:-translate-y-0.5 hover:border-[#1E6F3D] hover:shadow-md flex flex-col justify-between dark:border-[#233A2B] dark:bg-[#122017] dark:hover:border-[#4ADE80]"
             >
-              <div className="relative h-44 w-full overflow-hidden bg-[#E7F3EA]">
+              <div className="relative h-44 w-full overflow-hidden bg-[#E7F3EA] dark:bg-[#182B1F]">
                 <CuisineImage
                   cuisine={r.cuisine}
                   alt={r.name}
                   className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                 />
                 <div className="absolute left-3 top-3 flex items-center gap-2">
-                  <span className="rounded-full bg-white/95 px-2.5 py-1 font-mono text-[11px] font-bold text-[#152218] shadow-xs">
+                  <span className="rounded-full bg-white/95 px-2.5 py-1 font-mono text-[11px] font-bold text-[#152218] shadow-xs dark:bg-[#101D14]/90 dark:text-[#ECF5EE]">
                     {r.id} • {r.cuisine}
                   </span>
                   {!r.is_open && (
@@ -345,7 +345,7 @@ export function RestaurantsPage() {
                     SAFETY FILTERED
                   </span>
                 )}
-                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#152218] shadow-sm">
+                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#152218] shadow-sm dark:bg-[#101D14]/90 dark:text-[#ECF5EE]">
                   <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                   {r.rating.toFixed(1)}
                 </span>
@@ -353,24 +353,24 @@ export function RestaurantsPage() {
 
               <div className="p-4 flex flex-col flex-1 justify-between w-full">
                 <div>
-                  <h3 className="truncate font-display text-base font-bold text-[#152218] group-hover:text-[#1E6F3D] transition-colors">
+                  <h3 className="truncate font-display text-base font-bold text-[#152218] group-hover:text-[#1E6F3D] transition-colors dark:text-[#ECF5EE] dark:group-hover:text-[#6EE79D]">
                     {r.name}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-xs text-[#55685B]">
+                  <p className="mt-1 line-clamp-2 text-xs text-[#55685B] dark:text-[#9BB5A4]">
                     {r.sanitized_description ?? r.description}
                   </p>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-[#EDF3EE] pt-3 text-xs text-[#55685B]">
+                <div className="mt-4 flex items-center justify-between border-t border-[#EDF3EE] pt-3 text-xs text-[#55685B] dark:border-[#233A2B] dark:text-[#9BB5A4]">
                   <div className="flex items-center gap-2.5">
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#152218]">
-                      <Clock className="h-3.5 w-3.5 text-[#1E6F3D]" />
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#152218] dark:text-[#ECF5EE]">
+                      <Clock className="h-3.5 w-3.5 text-[#1E6F3D] dark:text-[#6EE79D]" />
                       {r.eta_minutes}m
                     </span>
-                    <span className="rounded-full bg-[#E7F3EA] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#1E6F3D]">
+                    <span className="rounded-full bg-[#E7F3EA] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#1E6F3D] dark:bg-[#183824] dark:text-[#6EE79D]">
                       {r.safe_dish_count ?? 0} safe
                     </span>
                   </div>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1E6F3D] text-white transition group-hover:bg-[#16572F]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1E6F3D] text-white transition group-hover:bg-[#16572F] dark:bg-[#238649]">
                     <Plus className="h-3.5 w-3.5" />
                   </span>
                 </div>
@@ -383,17 +383,17 @@ export function RestaurantsPage() {
       {/* Menu Modal */}
       {(selectedMenu || menuLoading) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#152218] shadow-2xl">
+          <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#152218] shadow-2xl dark:border-[#233A2B] dark:bg-[#122017] dark:text-[#ECF5EE]">
             {menuLoading || !selectedMenu ? (
               <div className="flex h-64 items-center justify-center">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E6F3D] border-t-transparent" />
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E6F3D] dark:border-[#4ADE80] border-t-transparent" />
               </div>
             ) : (
               <>
-                <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
+                <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4 dark:border-[#233A2B]">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-[#E7F3EA] px-2 py-0.5 font-mono text-xs font-bold text-[#1E6F3D]">
+                      <span className="rounded bg-[#E7F3EA] px-2 py-0.5 font-mono text-xs font-bold text-[#1E6F3D] dark:bg-[#183824] dark:text-[#6EE79D]">
                         {selectedMenu.restaurant.id}
                       </span>
                       <h2 className="font-display text-xl font-bold">
@@ -405,23 +405,23 @@ export function RestaurantsPage() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-slate-500 dark:text-[#9BB5A4]">
                       {selectedMenu.restaurant.cuisine} • {selectedMenu.restaurant.eta_label}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setSelectedMenu(null)}
-                    className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                    className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-[#9BB5A4] dark:hover:bg-[#182B1F]"
                   >
                     <X className="h-5 w-5" />
                   </button>
                 </div>
 
-                <div className="flex-1 space-y-3 overflow-y-auto bg-[#F2F7F3] p-6">
+                <div className="flex-1 space-y-3 overflow-y-auto bg-[#F2F7F3] p-6 dark:bg-[#0B150E]">
                   {selectedMenu.security_notice && (
-                    <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
-                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-200">
+                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
                       <span>{selectedMenu.security_notice}</span>
                     </div>
                   )}
@@ -430,8 +430,8 @@ export function RestaurantsPage() {
                     <div
                       className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs font-semibold ${
                         actionMsg.type === 'ok'
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                          : 'border-red-300 bg-red-50 text-red-900'
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200'
+                          : 'border-red-300 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200'
                       }`}
                     >
                       <span>{actionMsg.text}</span>
@@ -439,7 +439,7 @@ export function RestaurantsPage() {
                         <button
                           type="button"
                           onClick={handleDoneToPreview}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#1E6F3D] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#16572F]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#1E6F3D] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#16572F] dark:bg-[#238649]"
                         >
                           Done • View Bill
                           <ArrowRight className="h-3 w-3" />
@@ -455,8 +455,8 @@ export function RestaurantsPage() {
                         key={d.id}
                         className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 ${
                           d.is_safe_for_user
-                            ? 'border-slate-200 bg-white'
-                            : 'border-red-200 bg-red-50/70'
+                            ? 'border-slate-200 bg-white dark:border-[#233A2B] dark:bg-[#122017]'
+                            : 'border-red-200 bg-red-50/70 dark:border-red-900/60 dark:bg-red-950/30'
                         }`}
                       >
                         <div className="min-w-0 flex-1">
@@ -472,19 +472,21 @@ export function RestaurantsPage() {
                             />
                             <span className="font-bold">{d.name}</span>
                             {d.jain_friendly && (
-                              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                              <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                                 Jain
                               </span>
                             )}
                             {qtyInCart > 0 && (
-                              <span className="rounded bg-[#E7F3EA] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1E6F3D]">
+                              <span className="rounded bg-[#E7F3EA] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1E6F3D] dark:bg-[#183824] dark:text-[#6EE79D]">
                                 {qtyInCart} in cart
                               </span>
                             )}
                           </div>
 
-                          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                            <span className="font-mono font-bold text-[#152218]">₹{d.price}</span>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-[#9BB5A4]">
+                            <span className="font-mono font-bold text-[#152218] dark:text-[#ECF5EE]">
+                              ₹{d.price}
+                            </span>
                             <span className="inline-flex items-center gap-1">
                               <Flame className="h-3.5 w-3.5 text-orange-500" />
                               Spice {d.spice_level}/5
@@ -492,14 +494,14 @@ export function RestaurantsPage() {
                             <span>{d.prep_minutes}m prep</span>
                             <span>★ {d.rating}</span>
                             {d.allergens.length > 0 && (
-                              <span className="font-medium text-amber-800">
+                              <span className="font-medium text-amber-800 dark:text-amber-300">
                                 Allergens: {d.allergens.join(', ')}
                               </span>
                             )}
                           </div>
 
                           {!d.is_safe_for_user && d.safety_block_reason && (
-                            <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-red-700">
+                            <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-red-700 dark:text-red-300">
                               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                               {d.safety_block_reason}
                             </div>
@@ -511,8 +513,8 @@ export function RestaurantsPage() {
                           onClick={() => handleAddDish(d.id)}
                           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
                             d.is_safe_for_user && selectedMenu.restaurant.is_open
-                              ? 'bg-[#1E6F3D] text-white hover:bg-[#16572F]'
-                              : 'border border-red-300 bg-white text-red-700 hover:bg-red-50'
+                              ? 'bg-[#1E6F3D] text-white hover:bg-[#16572F] dark:bg-[#238649]'
+                              : 'border border-red-300 bg-white text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-[#182B1F] dark:text-red-300'
                           }`}
                         >
                           {d.is_safe_for_user ? (
@@ -528,16 +530,16 @@ export function RestaurantsPage() {
                 </div>
 
                 {cart && cartItemCount > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4 dark:border-[#233A2B] dark:bg-[#122017]">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7F3EA] text-[#1E6F3D]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7F3EA] text-[#1E6F3D] dark:bg-[#183824] dark:text-[#6EE79D]">
                         <ShoppingBag className="h-5 w-5" />
                       </div>
                       <div>
-                        <div className="text-sm font-bold text-[#152218]">
+                        <div className="text-sm font-bold text-[#152218] dark:text-[#ECF5EE]">
                           {cartItemCount} item(s) • ₹{cart.pricing.total}
                         </div>
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-slate-500 dark:text-[#9BB5A4]">
                           {cart.restaurant?.name ?? 'Ready in cart'} • Includes delivery & GST
                         </div>
                       </div>
@@ -560,16 +562,16 @@ export function RestaurantsPage() {
       )}
 
       {!selectedMenu && cart && cartItemCount > 0 && (
-        <div className="fixed bottom-5 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 items-center justify-between gap-4 rounded-2xl border border-[#1E6F3D]/30 bg-white px-5 py-3.5 text-[#152218] shadow-2xl">
+        <div className="fixed bottom-5 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 items-center justify-between gap-4 rounded-2xl border border-[#1E6F3D]/30 bg-white px-5 py-3.5 text-[#152218] shadow-2xl dark:border-[#2A5339] dark:bg-[#122017] dark:text-[#ECF5EE]">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E6F3D] text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E6F3D] text-white dark:bg-[#238649]">
               <ShoppingBag className="h-4 w-4" />
             </div>
             <div>
               <div className="text-sm font-bold">
                 {cartItemCount} item(s) in cart • ₹{cart.pricing.total}
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-xs text-slate-500 dark:text-[#9BB5A4]">
                 {cart.restaurant?.name ?? 'Your selected kitchen'}
               </div>
             </div>
