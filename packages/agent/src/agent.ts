@@ -66,6 +66,8 @@ const STEP_LABELS: Record<string, string> = {
   cancel_order: 'Processing order cancellation',
 };
 
+const FALLBACK_GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
+
 // Groq Llama 3.3 70B Versatile approximate blended pricing ($0.59/M input, $0.79/M output)
 function estimateGroqCostUsd(promptTokens: number, completionTokens: number): number {
   const cost = (promptTokens * 0.59 + completionTokens * 0.79) / 1_000_000;
@@ -86,7 +88,9 @@ export interface RunGenieAgentParams {
 
 export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentRunResult> {
   const startMs = Date.now();
-  const model = params.model ?? process.env.GROQ_MODEL?.trim() ?? 'openai/gpt-oss-120b';
+  const primaryModel = params.model ?? process.env.GROQ_MODEL?.trim() ?? 'openai/gpt-oss-120b';
+  const candidateModels = Array.from(new Set([primaryModel, ...FALLBACK_GROQ_MODELS]));
+  let activeModelIdx = 0;
   const apiKey = process.env.GROQ_API_KEY?.trim();
 
   if (!params.groqClient && !apiKey) {
@@ -138,25 +142,56 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
 
   for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
     let completion;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        completion = await groq.chat.completions.create({
-          model,
-          messages,
-          tools: MCP_TOOL_DEFINITIONS,
-          tool_choice: 'auto',
-          temperature: 0.2,
-          max_tokens: 1400,
-        });
-        break;
-      } catch (err) {
-        const status = (err as { status?: number })?.status;
-        const isRetryable = status === 429 || (status !== undefined && status >= 500) || status === undefined;
-        if (!isRetryable || attempt === 2) throw err;
-        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    let lastError: unknown;
+    while (activeModelIdx < candidateModels.length) {
+      const currentModel = candidateModels[activeModelIdx];
+      let switchedModel = false;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          completion = await groq.chat.completions.create({
+            model: currentModel,
+            messages,
+            tools: MCP_TOOL_DEFINITIONS,
+            tool_choice: 'auto',
+            temperature: 0.2,
+            max_tokens: 1400,
+          });
+          lastError = undefined;
+          break;
+        } catch (err) {
+          lastError = err;
+          const status = (err as { status?: number })?.status;
+          const msg = err instanceof Error ? err.message : String(err);
+          const isDailyOrMissing =
+            status === 404 ||
+            (status === 429 && /requests per day|RPD|model_not_found/i.test(msg));
+
+          if ((status === 429 || isDailyOrMissing) && activeModelIdx + 1 < candidateModels.length) {
+            activeModelIdx += 1;
+            switchedModel = true;
+            break;
+          }
+
+          const isRetryable = status === 429 || (status !== undefined && status >= 500) || status === undefined;
+          if (!isRetryable || attempt === 1) break;
+          await new Promise((r) => setTimeout(r, 1200));
+        }
       }
+      if (completion) break;
+      if (!switchedModel) break;
     }
-    if (!completion) break;
+    if (!completion) {
+      const status = (lastError as { status?: number })?.status;
+      if (status === 429) {
+        throw new CommerceError(
+          429,
+          'GROQ_RATE_LIMIT',
+          'Groq free-tier rate limit reached across configured models. Please try again in a few minutes.'
+        );
+      }
+      if (lastError) throw lastError;
+      break;
+    }
 
     totalPromptTokens += completion.usage?.prompt_tokens ?? 0;
     totalCompletionTokens += completion.usage?.completion_tokens ?? 0;
@@ -377,7 +412,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
     preview: latestPreview,
     order: latestOrder,
     metrics: {
-      model,
+      model: candidateModels[Math.min(activeModelIdx, candidateModels.length - 1)],
       tool_calls: totalToolCalls,
       latency_ms: Date.now() - startMs,
       prompt_tokens: totalPromptTokens,
