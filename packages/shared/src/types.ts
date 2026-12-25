@@ -150,6 +150,30 @@ export interface OrderView {
   cancelled_at: string | null;
 }
 
+export interface ToolTraceDishCard {
+  id: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  name: string;
+  veg_type: VegType;
+  jain_friendly: boolean;
+  spice_level: number;
+  price: number;
+  eta_minutes: number;
+  rating: number;
+  is_safe_for_user: boolean;
+}
+
+export interface ToolTraceRestaurantCard {
+  id: string;
+  name: string;
+  cuisine: string;
+  rating: number;
+  is_open: boolean;
+  eta_minutes: number;
+  safe_dish_count: number;
+}
+
 export interface ToolTraceStep {
   id: string;
   step: string;
@@ -160,4 +184,8 @@ export interface ToolTraceStep {
   timestamp: string;
   args?: Record<string, unknown>;
   result_preview?: string;
+  structured_data?: {
+    restaurants?: ToolTraceRestaurantCard[];
+    dishes?: ToolTraceDishCard[];
+  };
 }

@@ -251,6 +251,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
         params.onEvent?.({ type: 'tool_start', step: runningStep });
 
         let toolOutputObj: unknown;
+        let structuredData: ToolTraceStep['structured_data'] | undefined;
         let stepStatus: ToolTraceStep['status'] = 'success';
         let summaryText = '';
 
@@ -258,6 +259,17 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
           switch (toolName) {
             case 'search_restaurants': {
               const list = await searchRestaurants(params.db, params.user, parsedArgs as never);
+              structuredData = {
+                restaurants: list.slice(0, 6).map((r) => ({
+                  id: r.id,
+                  name: r.name,
+                  cuisine: r.cuisine,
+                  rating: r.rating,
+                  is_open: r.is_open,
+                  eta_minutes: r.eta_minutes,
+                  safe_dish_count: r.safe_dish_count ?? 0,
+                })),
+              };
               toolOutputObj = {
                 city: (parsedArgs.city as string) ?? params.user.city,
                 count: list.length,
@@ -281,6 +293,33 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
             }
             case 'get_menu': {
               const menu = await getMenu(params.db, params.user, parsedArgs as never);
+              const safeDishes = menu.dishes.filter((d) => d.is_safe_for_user);
+              structuredData = {
+                restaurants: [
+                  {
+                    id: menu.restaurant.id,
+                    name: menu.restaurant.name,
+                    cuisine: menu.restaurant.cuisine,
+                    rating: menu.restaurant.rating,
+                    is_open: menu.restaurant.is_open,
+                    eta_minutes: menu.restaurant.eta_minutes,
+                    safe_dish_count: safeDishes.length,
+                  },
+                ],
+                dishes: safeDishes.slice(0, 8).map((d) => ({
+                  id: d.id,
+                  restaurant_id: menu.restaurant.id,
+                  restaurant_name: menu.restaurant.name,
+                  name: d.name,
+                  veg_type: d.veg_type,
+                  jain_friendly: d.jain_friendly,
+                  spice_level: d.spice_level,
+                  price: d.price,
+                  eta_minutes: d.eta_minutes,
+                  rating: d.rating,
+                  is_safe_for_user: d.is_safe_for_user,
+                })),
+              };
               toolOutputObj = {
                 restaurant: {
                   id: menu.restaurant.id,
@@ -399,6 +438,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
           summary: summaryText,
           duration_ms: Date.now() - startStep,
           result_preview: serialized.slice(0, 400),
+          ...(structuredData ? { structured_data: structuredData } : {}),
         };
         toolTrace.push(completedStep);
         params.onEvent?.({ type: 'tool_result', step: completedStep });

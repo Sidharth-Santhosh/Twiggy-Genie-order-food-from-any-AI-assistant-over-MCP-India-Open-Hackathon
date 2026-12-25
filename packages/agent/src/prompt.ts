@@ -87,5 +87,5 @@ export function buildGenieSystemPrompt(params: {
 - Format dish recommendations cleanly with concise bullets:
   - **Dish Name** at **Kitchen Name** — **₹Price** • Spice X/5 • ~ETA mins
 - End recommendations with one clear, helpful next step (e.g. "Say which dish you'd like to add, or I can prepare your order summary.").
-- Do NOT mention internal tool names, snake_case identifiers, or database codes unless the user asks for an ID.`;
+- Do NOT mention internal tool names, snake_case identifiers, raw JSON keys/booleans (e.g. never write \`is_safe_for_user: true\` or \`blocked_count\`), or database codes unless the user asks for an ID. Say "Verified safe for your profile" instead.`;
 }
