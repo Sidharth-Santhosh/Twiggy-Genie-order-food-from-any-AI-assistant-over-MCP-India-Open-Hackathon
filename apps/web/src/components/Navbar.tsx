@@ -15,6 +15,7 @@ export function Navbar() {
   const { user, cart, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const isLanding = location.pathname === '/';
 
   const navItems = [
     { to: '/workspace', label: 'Order Concierge', icon: MessageSquareText },
@@ -29,20 +30,40 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070B19]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+    <header
+      className={`sticky top-0 z-40 transition-colors ${
+        isLanding
+          ? 'bg-[#FF5200] text-white'
+          : 'border-b border-slate-200 bg-white/95 text-[#16181D] backdrop-blur-md'
+      }`}
+    >
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
         <Link to="/" className="flex items-center gap-3 group">
-          <TwiggyLogo size={36} />
+          <TwiggyLogo size={36} inverted={isLanding} />
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-display text-base font-bold tracking-tight text-[#FAF8F3]">
-                TWIGGY GENIE
+              <span
+                className={`font-display text-lg font-bold tracking-tight ${
+                  isLanding ? 'text-white' : 'text-[#16181D]'
+                }`}
+              >
+                Twiggy Genie
               </span>
-              <span className="rounded-full border border-[#B9FF3B]/30 bg-[#B9FF3B]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#B9FF3B]">
+              <span
+                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                  isLanding
+                    ? 'bg-white/20 text-white'
+                    : 'bg-[#FFF1EB] text-[#FF5200]'
+                }`}
+              >
                 MCP v1
               </span>
             </div>
-            <p className="hidden text-[11px] text-slate-400 sm:block">
+            <p
+              className={`hidden text-[11px] sm:block ${
+                isLanding ? 'text-white/85' : 'text-slate-500'
+              }`}
+            >
               One conversation. Every craving. Safely delivered.
             </p>
           </div>
@@ -56,10 +77,14 @@ export function Navbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-[#B9FF3B] text-[#070B19]'
-                    : 'text-slate-300 hover:bg-white/5 hover:text-[#FAF8F3]'
+                className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  isLanding
+                    ? active
+                      ? 'bg-white text-[#FF5200]'
+                      : 'text-white/95 hover:bg-white/15'
+                    : active
+                      ? 'bg-[#FF5200] text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-[#16181D]'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -69,14 +94,22 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {user ? (
             <>
-              <div className="hidden items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs lg:flex">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#B9FF3B]" />
-                <span className="font-medium capitalize text-[#FAF8F3]">{user.diet}</span>
+              <div
+                className={`hidden items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium lg:flex ${
+                  isLanding
+                    ? 'bg-white/15 text-white'
+                    : 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                }`}
+              >
+                <ShieldCheck
+                  className={`h-3.5 w-3.5 ${isLanding ? 'text-white' : 'text-emerald-600'}`}
+                />
+                <span className="capitalize">{user.diet}</span>
                 {user.allergens.length > 0 && (
-                  <span className="text-amber-300">
+                  <span className={isLanding ? 'text-white/90' : 'text-amber-700'}>
                     • No {user.allergens.join(', ')}
                   </span>
                 )}
@@ -84,19 +117,35 @@ export function Navbar() {
 
               <Link
                 to="/workspace"
-                className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-[#FAF8F3] hover:border-[#B9FF3B]/50"
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  isLanding
+                    ? 'bg-white/15 text-white hover:bg-white/25'
+                    : 'border border-slate-200 bg-slate-50 text-[#16181D] hover:border-[#FF5200]/50'
+                }`}
               >
-                <ShoppingBag className="h-3.5 w-3.5 text-[#B9FF3B]" />
+                <ShoppingBag
+                  className={`h-3.5 w-3.5 ${isLanding ? 'text-white' : 'text-[#FF5200]'}`}
+                />
                 <span>{cart?.item_count ?? 0}</span>
                 {cart && cart.pricing.total > 0 && (
-                  <span className="font-mono text-[#B9FF3B]">₹{cart.pricing.total}</span>
+                  <span
+                    className={`font-mono font-bold ${
+                      isLanding ? 'text-white' : 'text-[#FF5200]'
+                    }`}
+                  >
+                    ₹{cart.pricing.total}
+                  </span>
                 )}
               </Link>
 
               <button
                 onClick={handleLogout}
                 title="Sign out"
-                className="flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-red-400/40 hover:text-red-300"
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  isLanding
+                    ? 'bg-black/20 text-white hover:bg-black/30'
+                    : 'border border-slate-200 text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600'
+                }`}
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Logout</span>
@@ -105,7 +154,11 @@ export function Navbar() {
           ) : (
             <Link
               to="/auth"
-              className="rounded-xl bg-[#B9FF3B] px-4 py-2 text-sm font-semibold text-[#070B19] transition hover:bg-[#c8ff66]"
+              className={`rounded-xl px-5 py-2 text-sm font-bold transition ${
+                isLanding
+                  ? 'bg-[#16181D] text-white hover:bg-black'
+                  : 'bg-[#FF5200] text-white hover:bg-[#E04800]'
+              }`}
             >
               Sign In
             </Link>
@@ -115,7 +168,13 @@ export function Navbar() {
 
       {/* Mobile Nav */}
       {user && (
-        <div className="flex items-center justify-around border-t border-white/10 px-2 py-1.5 md:hidden">
+        <div
+          className={`flex items-center justify-around border-t px-2 py-1.5 md:hidden ${
+            isLanding
+              ? 'border-white/20 bg-[#E64900] text-white'
+              : 'border-slate-200 bg-white text-slate-600'
+          }`}
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = location.pathname === item.to;
@@ -123,8 +182,14 @@ export function Navbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex flex-col items-center gap-0.5 rounded-lg px-2.5 py-1 text-[11px] font-medium ${
-                  active ? 'text-[#B9FF3B]' : 'text-slate-400'
+                className={`flex flex-col items-center gap-0.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                  isLanding
+                    ? active
+                      ? 'text-white underline underline-offset-4'
+                      : 'text-white/80'
+                    : active
+                      ? 'text-[#FF5200]'
+                      : 'text-slate-500'
                 }`}
               >
                 <Icon className="h-4 w-4" />

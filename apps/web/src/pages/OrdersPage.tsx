@@ -74,19 +74,19 @@ export function OrdersPage() {
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold text-[#FAF8F3]">
+          <h1 className="font-display text-3xl font-bold text-[#16181D]">
             Your Orders & Live Delivery
           </h1>
-          <p className="mt-1 text-sm text-slate-300">
+          <p className="mt-1 text-sm text-slate-600">
             Real-time delivery updates streamed directly to your browser.
           </p>
         </div>
 
         <div
-          className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${
+          className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
             sseConnected
-              ? 'border-[#B9FF3B]/40 bg-[#B9FF3B]/10 text-[#B9FF3B]'
-              : 'border-white/10 bg-white/5 text-slate-400'
+              ? 'border-emerald-300 bg-emerald-50 text-[#1BA672]'
+              : 'border-slate-200 bg-white text-slate-500'
           }`}
         >
           <Radio className="h-3.5 w-3.5" />
@@ -95,21 +95,21 @@ export function OrdersPage() {
       </div>
 
       {error && (
-        <div className="mt-4 rounded-xl border border-red-400/40 bg-red-950/50 p-3.5 text-sm text-red-200">
+        <div className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3.5 text-sm text-red-800">
           {error}
         </div>
       )}
 
       {loading ? (
         <div className="mt-12 flex justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#B9FF3B] border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#FF5200] border-t-transparent" />
         </div>
       ) : orders.length === 0 ? (
-        <div className="mt-8 rounded-3xl border border-dashed border-white/15 bg-[#0E162E] p-12 text-center">
-          <PackageCheck className="mx-auto h-10 w-10 text-slate-500" />
-          <p className="mt-3 font-display text-lg font-bold text-[#FAF8F3]">No orders yet</p>
-          <p className="mt-1 text-sm text-slate-400">
-            Ask Twiggy Genie to build and confirm your first meal order.
+        <div className="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-xs">
+          <PackageCheck className="mx-auto h-10 w-10 text-slate-400" />
+          <p className="mt-3 font-display text-lg font-bold text-[#16181D]">No orders yet</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Use Order Concierge or Restaurants to place your first meal order.
           </p>
         </div>
       ) : (
@@ -119,12 +119,12 @@ export function OrdersPage() {
             return (
               <div
                 key={order.id}
-                className="rounded-3xl border border-white/10 bg-[#FAF8F3] p-6 text-[#0B1224] shadow-xl"
+                className="rounded-3xl border border-slate-200 bg-white p-6 text-[#16181D] shadow-xs"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-bold text-[#070B19]">
+                      <span className="font-mono text-sm font-bold text-[#16181D]">
                         {order.id}
                       </span>
                       <span
@@ -132,8 +132,8 @@ export function OrdersPage() {
                           order.status === 'CANCELLED'
                             ? 'bg-red-100 text-red-800'
                             : order.status === 'DELIVERED'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-[#070B19] text-[#B9FF3B]'
+                              ? 'bg-emerald-100 text-[#1BA672]'
+                              : 'bg-[#FFF1EB] text-[#FF5200]'
                         }`}
                       >
                         {order.status}

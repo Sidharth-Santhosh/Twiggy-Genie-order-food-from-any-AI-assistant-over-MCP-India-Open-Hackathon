@@ -92,7 +92,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
   return tokens.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-white">
+        <strong key={idx} className="font-bold text-[#16181D]">
           {part.slice(2, -2)}
         </strong>
       );
@@ -101,7 +101,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
       return (
         <code
           key={idx}
-          className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-[#B9FF3B]"
+          className="rounded bg-[#FFF1EB] px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[#FF5200]"
         >
           {part.slice(1, -1)}
         </code>
@@ -162,11 +162,11 @@ function FormattedMessage({ content, isUser }: { content: string; isUser: boolea
   const cleanBlocks = blocks.filter((b) => !(b.type === 'p' && b.lines.length === 0));
 
   return (
-    <div className="space-y-2.5 text-sm leading-relaxed text-slate-100">
+    <div className="space-y-2.5 text-sm leading-relaxed text-[#16181D]">
       {cleanBlocks.map((block, idx) => {
         if (block.type === 'heading') {
           return (
-            <div key={idx} className="font-display text-sm font-bold text-[#B9FF3B]">
+            <div key={idx} className="font-display text-sm font-bold text-[#FF5200]">
               {renderInlineFormatting(block.text)}
             </div>
           );
@@ -176,7 +176,7 @@ function FormattedMessage({ content, isUser }: { content: string; isUser: boolea
             <ul key={idx} className="space-y-1.5 pl-1">
               {block.items.map((item, j) => (
                 <li key={j} className="flex items-start gap-2.5">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B9FF3B]" />
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF5200]" />
                   <span>{renderInlineFormatting(item)}</span>
                 </li>
               ))}
@@ -188,7 +188,7 @@ function FormattedMessage({ content, isUser }: { content: string; isUser: boolea
             <ol key={idx} className="space-y-1.5 pl-1">
               {block.items.map((item, j) => (
                 <li key={j} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 font-mono text-[11px] font-bold text-[#B9FF3B]">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFF1EB] font-mono text-[11px] font-bold text-[#FF5200]">
                     {j + 1}
                   </span>
                   <span>{renderInlineFormatting(item)}</span>
@@ -198,7 +198,7 @@ function FormattedMessage({ content, isUser }: { content: string; isUser: boolea
           );
         }
         return (
-          <p key={idx} className="text-slate-100">
+          <p key={idx} className="text-[#16181D]">
             {renderInlineFormatting(block.lines.join(' '))}
           </p>
         );
@@ -212,17 +212,17 @@ function ToolStepCard({ step }: { step: ToolTraceStep }) {
 
   const badgeStyle =
     step.status === 'success'
-      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+      ? 'border-emerald-200 bg-emerald-50 text-[#1BA672]'
       : step.status === 'blocked'
-        ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+        ? 'border-amber-300 bg-amber-50 text-amber-800'
         : step.status === 'error'
-          ? 'border-red-500/40 bg-red-500/10 text-red-300'
-          : 'border-[#B9FF3B]/40 bg-[#B9FF3B]/10 text-[#B9FF3B]';
+          ? 'border-red-300 bg-red-50 text-red-700'
+          : 'border-[#FF5200]/30 bg-[#FFF1EB] text-[#FF5200]';
 
   const humanLabel = HUMAN_STEP_LABELS[step.tool_name] ?? step.step;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#070B19]/90 px-3 py-2 text-xs">
+    <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
@@ -230,40 +230,40 @@ function ToolStepCard({ step }: { step: ToolTraceStep }) {
       >
         <div className="flex min-w-0 items-center gap-2">
           {step.status === 'running' ? (
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#B9FF3B]" />
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#FF5200]" />
           ) : step.status === 'blocked' ? (
-            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-600" />
           ) : (
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#1BA672]" />
           )}
-          <span className="truncate font-medium text-[#FAF8F3]">{humanLabel}</span>
-          <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${badgeStyle}`}>
+          <span className="truncate font-semibold text-[#16181D]">{humanLabel}</span>
+          <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${badgeStyle}`}>
             {step.status === 'success' ? 'verified' : step.status}
           </span>
         </div>
-        <div className="flex shrink-0 items-center gap-2 text-[10px] text-slate-400">
+        <div className="flex shrink-0 items-center gap-2 text-[10px] text-slate-500">
           {step.duration_ms !== undefined && <span>{step.duration_ms}ms</span>}
           {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         </div>
       </button>
 
       {expanded && (
-        <div className="mt-2 space-y-1.5 border-t border-white/10 pt-2 text-[11px] text-slate-300">
+        <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2 text-[11px] text-slate-600">
           <div className="flex items-center justify-between gap-2">
             <span>{step.summary}</span>
-            <span className="inline-flex items-center gap-1 rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
               <Wrench className="h-2.5 w-2.5" />
               {step.tool_name}
             </span>
           </div>
           {step.args && (
-            <div className="font-mono text-[10px] text-slate-400">
-              <span className="text-slate-500">args: </span>
+            <div className="font-mono text-[10px] text-slate-500">
+              <span className="text-slate-400">args: </span>
               {JSON.stringify(step.args)}
             </div>
           )}
           {step.result_preview && (
-            <div className="max-h-28 overflow-auto whitespace-pre-wrap break-all font-mono text-[10px] text-slate-400">
+            <div className="max-h-28 overflow-auto whitespace-pre-wrap break-all font-mono text-[10px] text-slate-500">
               {step.result_preview}
             </div>
           )}
@@ -364,7 +364,7 @@ function InteractiveActionShelf({
             return (
               <div
                 key={d.id}
-                className="flex flex-col justify-between gap-2.5 rounded-2xl border border-white/10 bg-[#070B19]/90 p-3 text-xs"
+                className="flex flex-col justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 text-xs shadow-xs"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
@@ -372,17 +372,17 @@ function InteractiveActionShelf({
                       <span
                         className={`h-2 w-2 shrink-0 rounded-full ${
                           d.veg_type === 'veg'
-                            ? 'bg-emerald-500'
+                            ? 'bg-[#1BA672]'
                             : d.veg_type === 'egg'
-                              ? 'bg-amber-400'
-                              : 'bg-red-500'
+                              ? 'bg-amber-500'
+                              : 'bg-red-600'
                         }`}
                       />
-                      <span className="truncate font-semibold text-[#FAF8F3]">{d.name}</span>
+                      <span className="truncate font-bold text-[#16181D]">{d.name}</span>
                     </div>
-                    <span className="shrink-0 font-mono font-bold text-[#B9FF3B]">₹{d.price}</span>
+                    <span className="shrink-0 font-mono font-bold text-[#FF5200]">₹{d.price}</span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                     <span className="truncate">{d.restaurant_name}</span>
                     <span>• Spice {d.spice_level}/5</span>
                     <span>• ~{d.eta_minutes}m</span>
@@ -394,7 +394,7 @@ function InteractiveActionShelf({
                     type="button"
                     disabled={isBusy}
                     onClick={() => onQuickAdd(d.id)}
-                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#B9FF3B] px-3 py-1.5 text-[11px] font-bold text-[#070B19] transition hover:bg-[#c8ff66] disabled:opacity-50"
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#FF5200] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#E04800] disabled:opacity-50"
                   >
                     {isBusy ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -407,7 +407,7 @@ function InteractiveActionShelf({
                     type="button"
                     onClick={() => onOpenMenu(d.restaurant_id)}
                     title={`Open ${d.restaurant_name} menu`}
-                    className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-[#B9FF3B]/50 hover:text-[#B9FF3B]"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F7F9] px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-[#FF5200] hover:text-[#FF5200]"
                   >
                     <UtensilsCrossed className="h-3 w-3" />
                     Menu
@@ -425,9 +425,9 @@ function InteractiveActionShelf({
             key={r.id}
             type="button"
             onClick={() => onOpenMenu(r.id)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-[#B9FF3B]/50 hover:text-[#B9FF3B]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#16181D] shadow-xs transition hover:border-[#FF5200] hover:text-[#FF5200]"
           >
-            <Store className="h-3 w-3 text-[#B9FF3B]" />
+            <Store className="h-3 w-3 text-[#FF5200]" />
             <span>View {r.name} Menu</span>
             <ArrowRight className="h-3 w-3 opacity-70" />
           </button>
@@ -437,7 +437,7 @@ function InteractiveActionShelf({
           <button
             type="button"
             onClick={onViewBill}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 px-3 py-1.5 text-[11px] font-bold text-emerald-300 transition hover:bg-emerald-500/25"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BA672] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-emerald-700"
           >
             <Check className="h-3 w-3" />
             Done — Preview Bill (₹{cart.pricing.total})
@@ -459,16 +459,16 @@ function VerificationSummary({ trace }: { trace: ToolTraceStep[] }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-medium transition ${
+        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
           blockedCount > 0
-            ? 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/15'
-            : 'border-white/10 bg-white/5 text-slate-300 hover:border-[#B9FF3B]/40 hover:text-[#FAF8F3]'
+            ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+            : 'border-slate-200 bg-white text-slate-600 hover:border-[#FF5200]/40 hover:text-[#16181D]'
         }`}
       >
         {blockedCount > 0 ? (
-          <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
+          <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
         ) : (
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+          <ShieldCheck className="h-3.5 w-3.5 text-[#1BA672]" />
         )}
         <span>
           {blockedCount > 0
@@ -820,20 +820,20 @@ export function WorkspacePage() {
   return (
     <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:h-[calc(100vh-76px)] lg:grid-cols-12">
       {/* LEFT PANEL: Conversation + Tool Execution Timeline */}
-      <section className="flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0E162E] lg:col-span-7">
+      <section className="flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs lg:col-span-7">
         {/* Workspace Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#B9FF3B] text-[#070B19]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FF5200] text-white">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <h1 className="font-display text-sm font-bold text-[#FAF8F3]">
+              <h1 className="font-display text-sm font-bold text-[#16181D]">
                 Order Concierge
               </h1>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-500">
                 {user?.city} •{' '}
-                <span className="text-[#B9FF3B]">
+                <span className="font-semibold text-[#FF5200]">
                   {DIET_LABELS[user?.diet ?? ''] ?? user?.diet}
                 </span>
                 {user && user.allergens.length > 0 && ` • Allergens: ${user.allergens.join(', ')}`}
@@ -847,7 +847,7 @@ export function WorkspacePage() {
               <select
                 value={activeConvId ?? ''}
                 onChange={(e) => setActiveConvId(e.target.value || undefined)}
-                className="max-w-[170px] rounded-xl border border-white/10 bg-[#070B19] px-2.5 py-1.5 text-xs text-slate-200"
+                className="max-w-[170px] rounded-xl border border-slate-200 bg-[#F7F7F9] px-2.5 py-1.5 text-xs font-medium text-[#16181D]"
               >
                 <option value="">New Session</option>
                 {conversations.map((c) => (
@@ -860,7 +860,7 @@ export function WorkspacePage() {
             <button
               type="button"
               onClick={handleNewChat}
-              className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-[#FAF8F3] hover:border-[#B9FF3B]/50"
+              className="rounded-xl border border-slate-200 bg-[#F7F7F9] px-3 py-1.5 text-xs font-semibold text-[#16181D] hover:border-[#FF5200]/50 hover:text-[#FF5200]"
             >
               + New Chat
             </button>
@@ -868,14 +868,14 @@ export function WorkspacePage() {
         </div>
 
         {/* Suggested Prompts */}
-        <div className="flex gap-2 overflow-x-auto border-b border-white/10 bg-[#070B19]/50 px-4 py-2.5">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto border-b border-slate-200 bg-[#F7F7F9] px-4 py-2.5">
           {SUGGESTED_PROMPTS.map((p) => (
             <button
               key={p.label}
               type="button"
               onClick={() => sendMessage(p.text)}
               disabled={streaming}
-              className="shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200 transition hover:border-[#B9FF3B]/50 hover:text-[#B9FF3B] disabled:opacity-50"
+              className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-[#FF5200] hover:text-[#FF5200] disabled:opacity-50"
             >
               {p.label}
             </button>
@@ -883,14 +883,14 @@ export function WorkspacePage() {
         </div>
 
         {/* Message Thread */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+        <div className="flex-1 space-y-4 overflow-y-auto bg-[#F7F7F9]/60 p-5">
           {messages.length === 0 && !streaming && (
-            <div className="rounded-2xl border border-dashed border-white/15 bg-[#070B19]/60 p-6 text-center">
-              <Sparkles className="mx-auto h-7 w-7 text-[#B9FF3B]" />
-              <h2 className="mt-3 font-display text-lg font-bold text-[#FAF8F3]">
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
+              <Sparkles className="mx-auto h-7 w-7 text-[#FF5200]" />
+              <h2 className="mt-3 font-display text-lg font-bold text-[#16181D]">
                 What would you like to order?
               </h2>
-              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-400">
+              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">
                 Search by dish, flavor, spice level, delivery time, or budget. Dietary and
                 allergen checks are applied automatically on every recommendation.
               </p>
@@ -905,8 +905,8 @@ export function WorkspacePage() {
               <div
                 className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-[#B9FF3B] font-medium text-[#070B19]'
-                    : 'border border-white/10 bg-[#0A1128] px-5 py-4 text-[#FAF8F3] shadow-sm'
+                    ? 'bg-[#FF5200] font-semibold text-white shadow-xs'
+                    : 'border border-slate-200 bg-white px-5 py-4 text-[#16181D] shadow-xs'
                 }`}
               >
                 <FormattedMessage content={m.content} isUser={m.role === 'user'} />
@@ -933,7 +933,7 @@ export function WorkspacePage() {
           {streaming && (
             <div className="space-y-3">
               {liveStatus && (
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#B9FF3B]/30 bg-[#B9FF3B]/10 px-3 py-1 text-xs font-medium text-[#B9FF3B]">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#FF5200]/30 bg-[#FFF1EB] px-3 py-1 text-xs font-semibold text-[#FF5200]">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   {liveStatus}
                 </div>
@@ -946,7 +946,7 @@ export function WorkspacePage() {
                 </div>
               )}
               {streamingReply && (
-                <div className="max-w-[90%] rounded-2xl border border-white/10 bg-[#0A1128] px-5 py-4 text-sm leading-relaxed text-[#FAF8F3] shadow-sm">
+                <div className="max-w-[90%] rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm leading-relaxed text-[#16181D] shadow-xs">
                   <FormattedMessage content={streamingReply} isUser={false} />
                 </div>
               )}
@@ -954,8 +954,8 @@ export function WorkspacePage() {
           )}
 
           {chatError && (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-red-500/40 bg-red-950/50 p-3.5 text-xs text-red-200">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+            <div className="flex items-start gap-2.5 rounded-2xl border border-red-300 bg-red-50 p-3.5 text-xs text-red-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
               <div>{chatError}</div>
             </div>
           )}
@@ -969,7 +969,7 @@ export function WorkspacePage() {
             e.preventDefault();
             void sendMessage();
           }}
-          className="border-t border-white/10 bg-[#070B19]/80 p-3.5"
+          className="border-t border-slate-200 bg-white p-3.5"
         >
           <div className="flex items-center gap-2">
             <button
@@ -978,8 +978,8 @@ export function WorkspacePage() {
               title="Voice Ordering (Speech-to-Text)"
               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition ${
                 listening
-                  ? 'border-red-400 bg-red-500/20 text-red-300'
-                  : 'border-white/10 bg-white/5 text-slate-300 hover:border-[#B9FF3B]/50 hover:text-[#B9FF3B]'
+                  ? 'border-red-400 bg-red-50 text-red-600'
+                  : 'border-slate-200 bg-[#F7F7F9] text-slate-600 hover:border-[#FF5200] hover:text-[#FF5200]'
               }`}
             >
               {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -990,13 +990,13 @@ export function WorkspacePage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask for spicy veg under ₹300, swap items, or confirm your order..."
               disabled={streaming}
-              className="h-11 flex-1 rounded-xl border border-white/10 bg-[#0E162E] px-4 text-sm text-[#FAF8F3] placeholder:text-slate-500 outline-none focus:border-[#B9FF3B]"
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-[#F7F7F9] px-4 text-sm text-[#16181D] placeholder:text-slate-400 outline-none focus:border-[#FF5200]"
             />
 
             <button
               type="submit"
               disabled={streaming || !input.trim()}
-              className="flex h-11 items-center gap-2 rounded-xl bg-[#B9FF3B] px-5 text-sm font-bold text-[#070B19] transition hover:bg-[#c8ff66] disabled:opacity-50"
+              className="flex h-11 items-center gap-2 rounded-xl bg-[#FF5200] px-5 text-sm font-bold text-white transition hover:bg-[#E04800] disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               <span className="hidden sm:inline">Send</span>
@@ -1006,10 +1006,10 @@ export function WorkspacePage() {
       </section>
 
       {/* RIGHT PANEL: Live Cart + Safety Validation + Explicit Order Preview/Confirmation */}
-      <aside className="flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#FAF8F3] text-[#0B1224] lg:col-span-5">
+      <aside className="flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#16181D] shadow-xs lg:col-span-5">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="h-5 w-5 text-[#070B19]" />
+            <ShoppingBag className="h-5 w-5 text-[#FF5200]" />
             <div>
               <h2 className="font-display text-base font-bold">Your Cart</h2>
               <p className="text-[11px] text-slate-500">
@@ -1205,10 +1205,10 @@ export function WorkspacePage() {
               {preview && (
                 <div
                   ref={previewCardRef}
-                  className="rounded-2xl border-2 border-[#070B19] bg-[#070B19] p-4 text-[#FAF8F3]"
+                  className="rounded-2xl border-2 border-[#16181D] bg-[#16181D] p-4 text-white"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-[#B9FF3B]">
+                    <span className="font-mono text-xs font-bold text-[#FF5200]">
                       ORDER SUMMARY READY
                     </span>
                     <span className="font-mono text-[10px] text-slate-400">
@@ -1241,7 +1241,7 @@ export function WorkspacePage() {
                       (preview.requires_high_value_reconfirmation && !confirmHighValue)
                     }
                     onClick={handlePlaceOrder}
-                    className="mt-3 w-full rounded-xl bg-[#B9FF3B] py-2.5 text-sm font-bold text-[#070B19] hover:bg-[#c8ff66] disabled:opacity-50"
+                    className="mt-3 w-full rounded-xl bg-[#1BA672] py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                   >
                     Confirm & Place Order (₹{preview.cart.pricing.total})
                   </button>
@@ -1257,7 +1257,7 @@ export function WorkspacePage() {
               type="button"
               disabled={cartBusy}
               onClick={handlePreviewOrder}
-              className="w-full rounded-xl bg-[#070B19] py-3 text-sm font-bold text-[#B9FF3B] transition hover:bg-[#111936] disabled:opacity-50"
+              className="w-full rounded-xl bg-[#FF5200] py-3 text-sm font-bold text-white transition hover:bg-[#E04800] disabled:opacity-50"
             >
               {cartBusy ? 'Checking Availability & Safety...' : 'Review Order & Confirm'}
             </button>
@@ -1267,18 +1267,18 @@ export function WorkspacePage() {
 
       {/* Inline Quick Restaurant Menu Modal */}
       {(selectedMenu || menuLoading) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#FAF8F3] text-[#0B1224] shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white text-[#16181D] shadow-2xl">
             {menuLoading || !selectedMenu ? (
               <div className="flex h-64 items-center justify-center">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#070B19] border-t-transparent" />
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#FF5200] border-t-transparent" />
               </div>
             ) : (
               <>
                 <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-[#070B19] px-2 py-0.5 font-mono text-xs font-bold text-[#B9FF3B]">
+                      <span className="rounded bg-[#FFF1EB] px-2 py-0.5 font-mono text-xs font-bold text-[#FF5200]">
                         {selectedMenu.restaurant.id}
                       </span>
                       <h2 className="font-display text-xl font-bold">
@@ -1324,7 +1324,7 @@ export function WorkspacePage() {
                         <button
                           type="button"
                           onClick={handleDoneFromModal}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#070B19] px-3 py-1.5 text-[11px] font-bold text-[#B9FF3B] hover:bg-[#111936]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#FF5200] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#E04800]"
                         >
                           Done • View Bill
                           <ArrowRight className="h-3 w-3" />
@@ -1398,7 +1398,7 @@ export function WorkspacePage() {
                           onClick={() => void handleQuickAddDish(d.id, true)}
                           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition disabled:opacity-50 ${
                             d.is_safe_for_user && selectedMenu.restaurant.is_open
-                              ? 'bg-[#070B19] text-[#B9FF3B] hover:bg-[#111936]'
+                              ? 'bg-[#FF5200] text-white hover:bg-[#E04800]'
                               : 'border border-red-300 bg-white text-red-700 hover:bg-red-50'
                           }`}
                         >
@@ -1417,11 +1417,11 @@ export function WorkspacePage() {
                 {cart && cart.items.length > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#070B19] text-[#B9FF3B]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF1EB] text-[#FF5200]">
                         <ShoppingBag className="h-5 w-5" />
                       </div>
                       <div>
-                        <div className="text-sm font-bold text-[#0B1224]">
+                        <div className="text-sm font-bold text-[#16181D]">
                           {cart.items.reduce((s, item) => s + item.quantity, 0)} item(s) • ₹
                           {cart.pricing.total}
                         </div>
@@ -1433,7 +1433,7 @@ export function WorkspacePage() {
                     <button
                       type="button"
                       onClick={handleDoneFromModal}
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#070B19] px-5 py-2.5 text-sm font-bold text-[#B9FF3B] shadow-sm transition hover:bg-[#111936]"
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#1BA672] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
                     >
                       <Check className="h-4 w-4" />
                       Done — View Bill & Preview
