@@ -183,6 +183,13 @@ Full per-intent log is saved in [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPO
 
 ## Deployment
 
+### Live Production URLs
+- **Genie Web Application (Vercel):** https://twiggy-genie-lemon-three.vercel.app
+- **Twiggy Commerce API + Agent (Render):** https://twiggy-genie-order-food-from-any-ai-oou2.onrender.com
+- **Twiggy Remote MCP Server (`/mcp`):** https://twiggy-genie-order-food-from-any-ai-oou2.onrender.com/mcp
+- **Eval Token Endpoint:** `POST https://twiggy-genie-order-food-from-any-ai-oou2.onrender.com/api/eval/token`
+
+### Hosting Setup
 - **Database:** Create a Supabase PostgreSQL project and copy the connection string into `DATABASE_URL`. Run `npm run db:import` once against it.
 - **Backend + MCP (`render.yaml`):** Deploy `twiggy-genie-api` (serves REST + Agent + `/mcp` + `/api/eval/token`) and optionally `twiggy-genie-mcp` on Render.
 - **Frontend (`apps/web/vercel.json`):** Deploy `apps/web` to Vercel with `VITE_API_URL` pointing to your Render API URL.
