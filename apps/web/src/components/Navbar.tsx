@@ -17,10 +17,10 @@ export function Navbar() {
   const navigate = useNavigate();
 
   const navItems = [
-    { to: '/workspace', label: 'Genie Workspace', icon: MessageSquareText },
-    { to: '/restaurants', label: 'Discover', icon: Compass },
+    { to: '/workspace', label: 'Order Concierge', icon: MessageSquareText },
+    { to: '/restaurants', label: 'Restaurants', icon: Compass },
     { to: '/orders', label: 'Orders', icon: PackageCheck },
-    { to: '/profile', label: 'Safety Profile', icon: User },
+    { to: '/profile', label: 'Account', icon: User },
   ];
 
   const handleLogout = async () => {

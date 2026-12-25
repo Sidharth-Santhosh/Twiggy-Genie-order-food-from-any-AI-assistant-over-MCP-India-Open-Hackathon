@@ -107,7 +107,7 @@ export function LandingPage() {
                 to="/workspace"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#B9FF3B] px-6 py-3.5 text-sm font-bold text-[#070B19] transition hover:bg-[#c8ff66]"
               >
-                Launch Genie Workspace
+                Order with Genie
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -260,7 +260,7 @@ export function LandingPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <span className="font-mono text-xs font-semibold uppercase tracking-wider text-slate-600">
-                Live Dataset Catalog
+                Curated Kitchens
               </span>
               <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
                 Featured Open Kitchens in Bengaluru

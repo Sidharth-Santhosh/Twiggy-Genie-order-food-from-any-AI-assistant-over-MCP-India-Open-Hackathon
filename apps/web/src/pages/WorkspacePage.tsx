@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -122,6 +122,7 @@ function ToolStepCard({ step }: { step: ToolTraceStep }) {
 export function WorkspacePage() {
   const { user, cart, setCartDirect, refreshCart } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [activeConvId, setActiveConvId] = useState<string | undefined>(undefined);
@@ -141,7 +142,9 @@ export function WorkspacePage() {
   const [listening, setListening] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
+  const previewCardRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const autoPreviewTriggeredRef = useRef(false);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -326,7 +329,7 @@ export function WorkspacePage() {
     }
   };
 
-  const handlePreviewOrder = async () => {
+  const handlePreviewOrder = useCallback(async () => {
     setCartBusy(true);
     setCartError(null);
     try {
@@ -338,7 +341,23 @@ export function WorkspacePage() {
     } finally {
       setCartBusy(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const wantsPreview = searchParams.get('preview') === '1';
+    if (!wantsPreview || autoPreviewTriggeredRef.current) return;
+    if (!cart || cart.items.length === 0) return;
+
+    autoPreviewTriggeredRef.current = true;
+    setSearchParams({}, { replace: true });
+    void handlePreviewOrder();
+  }, [searchParams, setSearchParams, cart, handlePreviewOrder]);
+
+  useEffect(() => {
+    if (preview) {
+      previewCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [preview]);
 
   const handlePlaceOrder = async () => {
     if (!preview) return;
@@ -455,7 +474,7 @@ export function WorkspacePage() {
               {m.role === 'assistant' && m.tool_trace && m.tool_trace.length > 0 && (
                 <div className="mt-2 w-full max-w-[88%] space-y-1.5">
                   <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                    Genie Tool Activity ({m.tool_trace.length})
+                    Verification & Actions ({m.tool_trace.length})
                   </div>
                   {m.tool_trace.map((step) => (
                     <ToolStepCard key={step.id} step={step} />
@@ -547,7 +566,7 @@ export function WorkspacePage() {
           <div className="flex items-center gap-2">
             <ShoppingBag className="h-5 w-5 text-[#070B19]" />
             <div>
-              <h2 className="font-display text-base font-bold">Live Safe Cart</h2>
+              <h2 className="font-display text-base font-bold">Your Cart</h2>
               <p className="text-[11px] text-slate-500">
                 {cart?.restaurant
                   ? `${cart.restaurant.name} • ${cart.restaurant.city}`
@@ -732,14 +751,17 @@ export function WorkspacePage() {
               <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-[11px] leading-relaxed text-amber-950">
                 <div className="flex items-center gap-1.5 font-semibold">
                   <ShieldCheck className="h-3.5 w-3.5 text-amber-700" />
-                  Allergy Guardian Disclosure
+                  Allergen & Kitchen Notice
                 </div>
                 <p className="mt-1">{cart.safety_disclosures[0]}</p>
               </div>
 
               {/* Explicit Preview & Confirmation Gate */}
               {preview && (
-                <div className="rounded-2xl border-2 border-[#070B19] bg-[#070B19] p-4 text-[#FAF8F3]">
+                <div
+                  ref={previewCardRef}
+                  className="rounded-2xl border-2 border-[#070B19] bg-[#070B19] p-4 text-[#FAF8F3]"
+                >
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-bold text-[#B9FF3B]">
                       ORDER SUMMARY READY
