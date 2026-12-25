@@ -128,6 +128,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
   ];
 
   const toolTrace: ToolTraceStep[] = [];
+  const readOnlyCache = new Map<string, string>();
   let latestCart: CartView = initialCart;
   let latestPreview: OrderPreviewResult | null = null;
   let latestOrder: OrderView | null = null;
@@ -215,6 +216,17 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
           parsedArgs = tc.function.arguments ? JSON.parse(tc.function.arguments) : {};
         } catch {
           parsedArgs = {};
+        }
+
+        const isReadOnlyTool = toolName === 'search_restaurants' || toolName === 'get_menu';
+        const cacheKey = isReadOnlyTool ? `${toolName}:${JSON.stringify(parsedArgs)}` : '';
+        if (isReadOnlyTool && readOnlyCache.has(cacheKey)) {
+          messages.push({
+            role: 'tool',
+            tool_call_id: tc.id,
+            content: readOnlyCache.get(cacheKey)!,
+          });
+          continue;
         }
 
         const stepId = crypto.randomUUID().slice(0, 8);
@@ -369,6 +381,9 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
         }
 
         const serialized = JSON.stringify(toolOutputObj);
+        if (isReadOnlyTool && stepStatus === 'success') {
+          readOnlyCache.set(cacheKey, serialized);
+        }
         const completedStep: ToolTraceStep = {
           ...runningStep,
           status: stepStatus,

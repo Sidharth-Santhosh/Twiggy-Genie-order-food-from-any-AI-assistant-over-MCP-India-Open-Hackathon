@@ -58,6 +58,144 @@ interface SpeechRecognitionInstance {
   stop: () => void;
 }
 
+const HUMAN_STEP_LABELS: Record<string, string> = {
+  search_restaurants: 'Checked kitchen availability',
+  get_menu: 'Verified menu & allergen filters',
+  add_to_cart: 'Updated cart items',
+  view_cart: 'Calculated bill breakdown',
+  preview_order: 'Prepared order summary',
+  place_order: 'Confirmed order placement',
+  track_order: 'Checked live delivery status',
+  cancel_order: 'Processed order cancellation',
+};
+
+const DIET_LABELS: Record<string, string> = {
+  veg: 'Vegetarian',
+  jain: 'Jain',
+  eggetarian: 'Eggetarian',
+  nonveg: 'Non-Veg',
+};
+
+function renderInlineFormatting(text: string): React.ReactNode[] {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-[#B9FF3B]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return part;
+  });
+}
+
+function FormattedMessage({ content, isUser }: { content: string; isUser: boolean }) {
+  if (isUser) {
+    return <div className="whitespace-pre-wrap">{content}</div>;
+  }
+
+  const lines = content.split('\n');
+  const blocks: Array<
+    | { type: 'heading'; text: string }
+    | { type: 'ul'; items: string[] }
+    | { type: 'ol'; items: string[] }
+    | { type: 'p'; lines: string[] }
+  > = [];
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      if (blocks.length > 0 && blocks[blocks.length - 1].type === 'p') {
+        blocks.push({ type: 'p', lines: [] });
+      }
+      continue;
+    }
+
+    if (/^#{1,3}\s+/.test(line)) {
+      blocks.push({ type: 'heading', text: line.replace(/^#{1,3}\s+/, '') });
+      continue;
+    }
+
+    if (/^[-*•]\s+/.test(line)) {
+      const item = line.replace(/^[-*•]\s+/, '');
+      const last = blocks[blocks.length - 1];
+      if (last?.type === 'ul') last.items.push(item);
+      else blocks.push({ type: 'ul', items: [item] });
+      continue;
+    }
+
+    if (/^\d+[.)]\s+/.test(line)) {
+      const item = line.replace(/^\d+[.)]\s+/, '');
+      const last = blocks[blocks.length - 1];
+      if (last?.type === 'ol') last.items.push(item);
+      else blocks.push({ type: 'ol', items: [item] });
+      continue;
+    }
+
+    const last = blocks[blocks.length - 1];
+    if (last?.type === 'p') last.lines.push(line);
+    else blocks.push({ type: 'p', lines: [line] });
+  }
+
+  const cleanBlocks = blocks.filter((b) => !(b.type === 'p' && b.lines.length === 0));
+
+  return (
+    <div className="space-y-2.5 text-sm leading-relaxed text-slate-100">
+      {cleanBlocks.map((block, idx) => {
+        if (block.type === 'heading') {
+          return (
+            <div key={idx} className="font-display text-sm font-bold text-[#B9FF3B]">
+              {renderInlineFormatting(block.text)}
+            </div>
+          );
+        }
+        if (block.type === 'ul') {
+          return (
+            <ul key={idx} className="space-y-1.5 pl-1">
+              {block.items.map((item, j) => (
+                <li key={j} className="flex items-start gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B9FF3B]" />
+                  <span>{renderInlineFormatting(item)}</span>
+                </li>
+              ))}
+            </ul>
+          );
+        }
+        if (block.type === 'ol') {
+          return (
+            <ol key={idx} className="space-y-1.5 pl-1">
+              {block.items.map((item, j) => (
+                <li key={j} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 font-mono text-[11px] font-bold text-[#B9FF3B]">
+                    {j + 1}
+                  </span>
+                  <span>{renderInlineFormatting(item)}</span>
+                </li>
+              ))}
+            </ol>
+          );
+        }
+        return (
+          <p key={idx} className="text-slate-100">
+            {renderInlineFormatting(block.lines.join(' '))}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 function ToolStepCard({ step }: { step: ToolTraceStep }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -69,6 +207,8 @@ function ToolStepCard({ step }: { step: ToolTraceStep }) {
         : step.status === 'error'
           ? 'border-red-500/40 bg-red-500/10 text-red-300'
           : 'border-[#B9FF3B]/40 bg-[#B9FF3B]/10 text-[#B9FF3B]';
+
+  const humanLabel = HUMAN_STEP_LABELS[step.tool_name] ?? step.step;
 
   return (
     <div className="rounded-xl border border-white/10 bg-[#070B19]/90 px-3 py-2 text-xs">
@@ -83,13 +223,11 @@ function ToolStepCard({ step }: { step: ToolTraceStep }) {
           ) : step.status === 'blocked' ? (
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-amber-400" />
           ) : (
-            <Wrench className="h-3.5 w-3.5 shrink-0 text-[#B9FF3B]" />
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
           )}
-          <span className="truncate font-mono font-semibold text-[#FAF8F3]">
-            {step.tool_name}
-          </span>
+          <span className="truncate font-medium text-[#FAF8F3]">{humanLabel}</span>
           <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${badgeStyle}`}>
-            {step.status}
+            {step.status === 'success' ? 'verified' : step.status}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2 text-[10px] text-slate-400">
@@ -98,21 +236,72 @@ function ToolStepCard({ step }: { step: ToolTraceStep }) {
         </div>
       </button>
 
-      <div className="mt-1 text-[11px] text-slate-300">{step.summary}</div>
-
       {expanded && (
-        <div className="mt-2 space-y-1.5 border-t border-white/10 pt-2 font-mono text-[10px] text-slate-400">
+        <div className="mt-2 space-y-1.5 border-t border-white/10 pt-2 text-[11px] text-slate-300">
+          <div className="flex items-center justify-between gap-2">
+            <span>{step.summary}</span>
+            <span className="inline-flex items-center gap-1 rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+              <Wrench className="h-2.5 w-2.5" />
+              {step.tool_name}
+            </span>
+          </div>
           {step.args && (
-            <div>
+            <div className="font-mono text-[10px] text-slate-400">
               <span className="text-slate-500">args: </span>
               {JSON.stringify(step.args)}
             </div>
           )}
           {step.result_preview && (
-            <div className="max-h-28 overflow-auto whitespace-pre-wrap break-all text-slate-300">
+            <div className="max-h-28 overflow-auto whitespace-pre-wrap break-all font-mono text-[10px] text-slate-400">
               {step.result_preview}
             </div>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VerificationSummary({ trace }: { trace: ToolTraceStep[] }) {
+  const [open, setOpen] = useState(false);
+
+  const blockedCount = trace.filter((s) => s.status === 'blocked' || s.status === 'error').length;
+  const totalMs = trace.reduce((sum, s) => sum + (s.duration_ms ?? 0), 0);
+
+  return (
+    <div className="mt-2 w-full max-w-[90%]">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-medium transition ${
+          blockedCount > 0
+            ? 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/15'
+            : 'border-white/10 bg-white/5 text-slate-300 hover:border-[#B9FF3B]/40 hover:text-[#FAF8F3]'
+        }`}
+      >
+        {blockedCount > 0 ? (
+          <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
+        ) : (
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+        )}
+        <span>
+          {blockedCount > 0
+            ? `Safety guard flagged ${blockedCount} item${blockedCount > 1 ? 's' : ''}`
+            : `Verified across ${trace.length} live check${trace.length > 1 ? 's' : ''}`}
+          {totalMs > 0 ? ` • ${totalMs}ms` : ''}
+        </span>
+        {open ? (
+          <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+        )}
+      </button>
+
+      {open && (
+        <div className="mt-2 space-y-1.5">
+          {trace.map((step) => (
+            <ToolStepCard key={step.id} step={step} />
+          ))}
         </div>
       )}
     </div>
@@ -391,10 +580,13 @@ export function WorkspacePage() {
             </div>
             <div>
               <h1 className="font-display text-sm font-bold text-[#FAF8F3]">
-                Twiggy Genie
+                Order Concierge
               </h1>
               <p className="text-[11px] text-slate-400">
-                {user?.city} • Diet: <span className="text-[#B9FF3B]">{user?.diet}</span>
+                {user?.city} •{' '}
+                <span className="text-[#B9FF3B]">
+                  {DIET_LABELS[user?.diet ?? ''] ?? user?.diet}
+                </span>
                 {user && user.allergens.length > 0 && ` • Allergens: ${user.allergens.join(', ')}`}
                 {user?.default_budget ? ` • Budget: ₹${user.default_budget}` : ''}
               </p>
@@ -447,11 +639,11 @@ export function WorkspacePage() {
             <div className="rounded-2xl border border-dashed border-white/15 bg-[#070B19]/60 p-6 text-center">
               <Sparkles className="mx-auto h-7 w-7 text-[#B9FF3B]" />
               <h2 className="mt-3 font-display text-lg font-bold text-[#FAF8F3]">
-                Tell Genie what you’re craving
+                What would you like to order?
               </h2>
               <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-400">
-                Try natural constraints like spice level, delivery time, budget, or dietary needs.
-                Every tool call runs over the same MCP commerce & safety backend.
+                Search by dish, flavor, spice level, delivery time, or budget. Dietary and
+                allergen checks are applied automatically on every recommendation.
               </p>
             </div>
           )}
@@ -462,24 +654,17 @@ export function WorkspacePage() {
               className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
             >
               <div
-                className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                   m.role === 'user'
                     ? 'bg-[#B9FF3B] font-medium text-[#070B19]'
-                    : 'border border-white/10 bg-[#070B19] text-[#FAF8F3]'
+                    : 'border border-white/10 bg-[#0A1128] px-5 py-4 text-[#FAF8F3] shadow-sm'
                 }`}
               >
-                <div className="whitespace-pre-wrap">{m.content}</div>
+                <FormattedMessage content={m.content} isUser={m.role === 'user'} />
               </div>
 
               {m.role === 'assistant' && m.tool_trace && m.tool_trace.length > 0 && (
-                <div className="mt-2 w-full max-w-[88%] space-y-1.5">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                    Verification & Actions ({m.tool_trace.length})
-                  </div>
-                  {m.tool_trace.map((step) => (
-                    <ToolStepCard key={step.id} step={step} />
-                  ))}
-                </div>
+                <VerificationSummary trace={m.tool_trace} />
               )}
             </div>
           ))}
@@ -501,8 +686,8 @@ export function WorkspacePage() {
                 </div>
               )}
               {streamingReply && (
-                <div className="max-w-[88%] rounded-2xl border border-white/10 bg-[#070B19] px-4 py-3 text-sm leading-relaxed text-[#FAF8F3]">
-                  <div className="whitespace-pre-wrap">{streamingReply}</div>
+                <div className="max-w-[90%] rounded-2xl border border-white/10 bg-[#0A1128] px-5 py-4 text-sm leading-relaxed text-[#FAF8F3] shadow-sm">
+                  <FormattedMessage content={streamingReply} isUser={false} />
                 </div>
               )}
             </div>

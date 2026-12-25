@@ -37,6 +37,23 @@ export interface DishWithSafety extends Dish {
   eta_label: string;
 }
 
+function normalizeFoodQuery(raw: string): string {
+  const lower = raw.trim().toLowerCase();
+  const aliases: Array<[RegExp, string]> = [
+    [/\bbiriyani\b/g, 'biryani'],
+    [/\bbriyani\b/g, 'biryani'],
+    [/\bmandhi\b/g, 'mandi'],
+    [/\bdosai\b/g, 'dosa'],
+    [/\bparotta\b/g, 'paratha'],
+    [/\bchapathi\b/g, 'chapati'],
+  ];
+  let out = lower;
+  for (const [pattern, replacement] of aliases) {
+    out = out.replace(pattern, replacement);
+  }
+  return out;
+}
+
 export async function searchRestaurants(
   db: DatabaseClient,
   user: UserProfile,
@@ -52,7 +69,7 @@ export async function searchRestaurants(
   }
   if (params.cuisine) {
     conditions.push(`LOWER(r.cuisine) LIKE $${idx}`);
-    values.push(`%${params.cuisine.trim().toLowerCase()}%`);
+    values.push(`%${normalizeFoodQuery(params.cuisine)}%`);
     idx++;
   }
   if (params.max_price_band != null) {
@@ -62,7 +79,7 @@ export async function searchRestaurants(
   }
   if (params.min_rating != null) {
     conditions.push(`r.rating >= $${idx}`);
-    values.push(params.min_rating);
+    values.push(Math.max(0, Math.min(5, params.min_rating)));
     idx++;
   }
   if (params.query) {
@@ -71,7 +88,7 @@ export async function searchRestaurants(
         SELECT 1 FROM dishes d2 WHERE d2.restaurant_id = r.id AND LOWER(d2.name) LIKE $${idx}
       ))`
     );
-    values.push(`%${params.query.trim().toLowerCase()}%`);
+    values.push(`%${normalizeFoodQuery(params.query)}%`);
     idx++;
   }
 
