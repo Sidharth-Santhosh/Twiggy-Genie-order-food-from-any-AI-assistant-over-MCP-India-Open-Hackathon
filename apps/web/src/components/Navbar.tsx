@@ -39,14 +39,9 @@ export function Navbar() {
         <Link to="/" className="group flex items-center gap-3">
           <TwiggyLogo size={36} />
           <div>
-            <div className="flex items-center gap-2">
-              <span className="font-display text-lg font-bold tracking-tight text-[#152218] dark:text-[#ECF5EE]">
-                Twiggy Genie
-              </span>
-              <span className="rounded-full bg-[#E7F3EA] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#1E6F3D] dark:bg-[#183824] dark:text-[#6EE79D]">
-                MCP v1
-              </span>
-            </div>
+            <span className="font-display text-lg font-bold tracking-tight text-[#152218] dark:text-[#ECF5EE]">
+              Twiggy Genie
+            </span>
             <p className="hidden text-[11px] text-[#55685B] dark:text-[#9BB5A4] sm:block">
               One conversation. Every craving. Safely delivered.
             </p>
