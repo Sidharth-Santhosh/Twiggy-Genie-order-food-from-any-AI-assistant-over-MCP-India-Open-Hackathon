@@ -78,6 +78,7 @@ export function buildWelcomeEmail(
   const profileUrl = `${appUrl}/profile`;
 
   const firstName = user.name.trim().split(/\s+/)[0] || 'there';
+  const safeAppUrl = escapeHtml(appUrl);
   const safeName = escapeHtml(user.name);
   const safeFirst = escapeHtml(firstName);
   const safeCity = escapeHtml(user.city);
@@ -156,6 +157,7 @@ export function buildWelcomeEmail(
 
         <h2 style="margin:22px 0 10px;font-size:15px;color:#152218;">Quick ways to start ordering:</h2>
         <ul style="margin:0 0 22px;padding-left:20px;font-size:14px;line-height:1.65;color:#243529;">
+          <li><strong>Browse Website:</strong> Explore kitchens, AI chat, and live tracking anytime at <a href="${safeAppUrl}" style="color:#1E6F3D;font-weight:600;text-decoration:none;">${safeAppUrl}</a>.</li>
           <li><strong>Order Concierge:</strong> Describe what you feel like eating (for example, <em>"Spicy veg dinner under ₹300 that arrives in 30 mins"</em>).</li>
           <li><strong>Curated Kitchens:</strong> Browse <strong>120 restaurants</strong> and <strong>3,000 dishes</strong> across 6 Indian cities at <a href="${restaurantsUrl}" style="color:#1E6F3D;font-weight:600;text-decoration:none;">Restaurants</a>.</li>
           <li><strong>Trust-First Checkout:</strong> No order is ever placed automatically—you always review itemized prices, GST, and ETAs before confirming.</li>
@@ -163,12 +165,16 @@ export function buildWelcomeEmail(
         </ul>
 
         <div style="text-align:center;margin:26px 0 20px;">
-          <a href="${workspaceUrl}" style="display:inline-block;background:#1E6F3D;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:13px 28px;border-radius:999px;">
+          <a href="${workspaceUrl}" style="display:inline-block;background:#1E6F3D;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:13px 26px;border-radius:999px;margin:4px 6px;">
             Open Order Concierge &rarr;
+          </a>
+          <a href="${safeAppUrl}" style="display:inline-block;background:#E7F3EA;color:#1E6F3D;border:1px solid #C8E1CF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 24px;border-radius:999px;margin:4px 6px;">
+            Browse Twiggy Genie
           </a>
         </div>
 
         <p style="margin:20px 0 0;padding-top:16px;border-top:1px solid #E6EFE9;font-size:12px;line-height:1.5;color:#55685B;">
+          <strong>Website:</strong> <a href="${safeAppUrl}" style="color:#1E6F3D;">${safeAppUrl}</a><br />
           <strong>Safety Note:</strong> Shared-kitchen cross-contamination cannot be ruled out unless certified by the restaurant. Update your diet, allergies, or delivery address anytime on your <a href="${profileUrl}" style="color:#1E6F3D;">Profile page</a>.
         </p>
       </td>
@@ -191,6 +197,7 @@ export function buildWelcomeEmail(
     `- Budget Cap: ${budgetLabel}`,
     '',
     'Get Started:',
+    `- Visit Website: ${appUrl}`,
     `- Order Concierge: ${workspaceUrl}`,
     `- Browse 120 Kitchens: ${restaurantsUrl}`,
     `- Manage Profile & MCP Token: ${profileUrl}`,
