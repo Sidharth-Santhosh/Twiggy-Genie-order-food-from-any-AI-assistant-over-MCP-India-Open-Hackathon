@@ -153,9 +153,43 @@ async function issueUserToken(
   return { token, expires_at: expiresAt, jti };
 }
 
+export const PASSWORD_POLICY_RULES = [
+  {
+    key: 'length',
+    message: 'Password must be at least 6 characters long.',
+    test: (pw: string) => pw.length >= 6,
+  },
+  {
+    key: 'uppercase',
+    message: 'Password must contain at least 1 uppercase letter.',
+    test: (pw: string) => /[A-Z]/.test(pw),
+  },
+  {
+    key: 'number',
+    message: 'Password must contain at least 1 number.',
+    test: (pw: string) => /[0-9]/.test(pw),
+  },
+  {
+    key: 'special',
+    message: 'Password must contain at least 1 special character.',
+    test: (pw: string) => /[^A-Za-z0-9\s]/.test(pw),
+  },
+] as const;
+
+export const SignupPasswordSchema = z.string().superRefine((password, ctx) => {
+  for (const rule of PASSWORD_POLICY_RULES) {
+    if (!rule.test(password)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: rule.message,
+      });
+    }
+  }
+});
+
 export const SignupSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6),
+  password: SignupPasswordSchema,
   name: z.string().min(1).max(100),
   city: z.string().optional().default('Bengaluru'),
   address: z.string().optional(),

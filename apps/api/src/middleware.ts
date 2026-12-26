@@ -64,10 +64,11 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   }
 
   if (err instanceof ZodError) {
+    const issueMessages = err.issues.map((i) => i.message).filter(Boolean);
     res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Invalid request payload.',
+        message: issueMessages.length > 0 ? issueMessages.join(' ') : 'Invalid request payload.',
         issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
       },
     });

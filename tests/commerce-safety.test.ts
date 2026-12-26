@@ -410,4 +410,32 @@ describe('Twiggy Commerce & Safety Engine', () => {
     if (prevUrl) process.env.SUPABASE_URL = prevUrl;
     else delete process.env.SUPABASE_URL;
   });
+
+  it('enforces signup password policy (min 6 chars, 1 uppercase, 1 number, 1 special char)', async () => {
+    const weakPasswords = ['Ab1!', 'abcdef1!', 'ABCDEF!', 'Abcdef1', 'Abcdef 1'];
+    for (let i = 0; i < weakPasswords.length; i++) {
+      await assert.rejects(
+        () =>
+          signupUser(db, {
+            email: `weak.${i}@example.com`,
+            password: weakPasswords[i],
+            name: 'Policy Tester',
+            city: 'Bengaluru',
+          }),
+        (err: unknown) => err instanceof Error && err.name === 'ZodError'
+      );
+    }
+
+    const strong = await signupUser(
+      db,
+      {
+        email: 'strong.policy@example.com',
+        password: 'A1!abc',
+        name: 'Policy Tester',
+        city: 'Bengaluru',
+      },
+      { waitForEmail: true }
+    );
+    assert.equal(strong.user.email, 'strong.policy@example.com');
+  });
 });

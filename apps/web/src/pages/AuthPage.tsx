@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Sparkles } from 'lucide-react';
+import { Check, Eye, EyeOff, ShieldCheck, Sparkles } from 'lucide-react';
 import { TwiggyLogo } from '../components/TwiggyLogo';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
@@ -15,6 +15,21 @@ const DIET_OPTIONS: Array<{ value: DietType; label: string }> = [
   { value: 'eggetarian', label: 'Eggetarian' },
   { value: 'nonveg', label: 'Non-Veg' },
 ];
+
+interface PasswordRuleCheck {
+  id: string;
+  label: string;
+  met: boolean;
+}
+
+function evaluatePasswordRules(pw: string): PasswordRuleCheck[] {
+  return [
+    { id: 'length', label: '6+ characters', met: pw.length >= 6 },
+    { id: 'upper', label: '1 uppercase (A-Z)', met: /[A-Z]/.test(pw) },
+    { id: 'number', label: '1 number (0-9)', met: /[0-9]/.test(pw) },
+    { id: 'special', label: '1 special char (!@#$...)', met: /[^A-Za-z0-9\s]/.test(pw) },
+  ];
+}
 
 export function AuthPage() {
   const { user, login, signup, loginDemoUser } = useAuth();
@@ -31,8 +46,10 @@ export function AuthPage() {
   const [diet, setDiet] = useState<DietType>('veg');
   const [allergens, setAllergens] = useState<string[]>(['peanut']);
   const [budget, setBudget] = useState('300');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const passwordRules = evaluatePasswordRules(password);
 
   useEffect(() => {
     if (user) {
@@ -79,6 +96,15 @@ export function AuthPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (mode === 'signup') {
+      const unmet = passwordRules.filter((r) => !r.met);
+      if (unmet.length > 0) {
+        setError(
+          `Password must have at least 6 characters, 1 uppercase letter, 1 number, and 1 special character (missing: ${unmet.map((r) => r.label).join(', ')}).`
+        );
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       if (mode === 'login') {
@@ -281,15 +307,48 @@ export function AuthPage() {
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-700 dark:text-[#C8DDD0]">Password</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Min 6 characters"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#1E6F3D] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:focus:border-[#4ADE80]"
-                />
+                <div className="relative mt-1">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={mode === 'signup' ? 6 : undefined}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={
+                      mode === 'signup' ? '6+ chars, 1 A-Z, 1 0-9, 1 symbol' : 'Enter your password'
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm outline-none focus:border-[#1E6F3D] dark:border-[#284231] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:focus:border-[#4ADE80]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-600 dark:text-[#7A9684] dark:hover:text-[#C8DDD0]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {mode === 'signup' && (
+                  <div className="mt-2 grid grid-cols-2 gap-1.5">
+                    {passwordRules.map((rule) => (
+                      <div
+                        key={rule.id}
+                        className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium transition ${
+                          rule.met
+                            ? 'bg-[#E7F3EA] text-[#1E6F3D] dark:bg-[#183824] dark:text-[#6EE79D]'
+                            : 'bg-slate-100 text-slate-600 dark:bg-[#182B1F] dark:text-[#9BB5A4]'
+                        }`}
+                      >
+                        <Check
+                          className={`h-3 w-3 shrink-0 ${
+                            rule.met ? 'opacity-100' : 'opacity-30'
+                          }`}
+                        />
+                        <span>{rule.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
