@@ -23,10 +23,12 @@ services:
         sync: false
       - key: APP_URL
         value: https://twiggy-genie-lemon-three.vercel.app
-      - key: RESEND_API_KEY
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
         sync: false
       - key: MAIL_FROM
-        value: Twiggy Genie <onboarding@resend.dev>
+        sync: false
 
   - type: web
     name: twiggy-genie-mcp

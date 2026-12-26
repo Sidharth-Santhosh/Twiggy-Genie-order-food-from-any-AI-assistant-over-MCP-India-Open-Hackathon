@@ -11,6 +11,10 @@
     "@twiggy/database": "*",
     "@twiggy/safety-engine": "*",
     "@twiggy/shared": "*",
+    "nodemailer": "^11.3.0",
     "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "^8.0.2"
   }
 }

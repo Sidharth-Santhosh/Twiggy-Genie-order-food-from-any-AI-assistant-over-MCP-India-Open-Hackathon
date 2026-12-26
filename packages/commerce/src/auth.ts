@@ -10,7 +10,7 @@ import {
   type UserProfile,
 } from '@twiggy/shared';
 import { z } from 'zod';
-import { sendWelcomeEmail } from './email.js';
+import { sendWelcomeEmail, type EmailSender } from './email.js';
 import { CommerceError } from './errors.js';
 
 interface UserRow {
@@ -167,7 +167,7 @@ export const SignupSchema = z.object({
 export async function signupUser(
   db: DatabaseClient,
   rawInput: z.input<typeof SignupSchema>,
-  options?: { waitForEmail?: boolean; emailFetcher?: typeof fetch }
+  options?: { waitForEmail?: boolean; emailSender?: EmailSender }
 ): Promise<{ user: UserProfile; token: string; expires_at: string; welcome_email_queued: boolean }> {
   const input = SignupSchema.parse(rawInput);
   const email = input.email.trim().toLowerCase();
@@ -208,7 +208,7 @@ export async function signupUser(
   const issued = await issueUserToken(db, user, 'web-signup');
   const mailPromise = sendWelcomeEmail(db, user, {
     signupMethod: 'email',
-    fetcher: options?.emailFetcher,
+    sender: options?.emailSender,
   }).catch(() => null);
   if (options?.waitForEmail) {
     await mailPromise;
@@ -261,7 +261,7 @@ interface SupabaseAuthUserResponse {
 export async function loginWithSupabaseToken(
   db: DatabaseClient,
   rawInput: z.input<typeof SupabaseLoginSchema>,
-  options?: { fetcher?: typeof fetch; waitForEmail?: boolean; emailFetcher?: typeof fetch }
+  options?: { fetcher?: typeof fetch; waitForEmail?: boolean; emailSender?: EmailSender }
 ): Promise<{
   user: UserProfile;
   token: string;
@@ -343,7 +343,7 @@ export async function loginWithSupabaseToken(
   if (isNewUser) {
     const mailPromise = sendWelcomeEmail(db, user, {
       signupMethod: 'google',
-      fetcher: options?.emailFetcher,
+      sender: options?.emailSender,
     }).catch(() => null);
     if (options?.waitForEmail) {
       await mailPromise;

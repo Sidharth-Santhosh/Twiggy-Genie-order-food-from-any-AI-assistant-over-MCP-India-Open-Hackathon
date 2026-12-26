@@ -304,9 +304,13 @@ describe('Twiggy Commerce & Safety Engine', () => {
   });
 
   it('automatically builds, dispatches, and logs personalized welcome emails on account creation', async () => {
-    const prevResend = process.env.RESEND_API_KEY;
+    const prevGmailUser = process.env.GMAIL_USER;
+    const prevGmailPass = process.env.GMAIL_APP_PASSWORD;
+    const prevMailFrom = process.env.MAIL_FROM;
     const prevUrl = process.env.SUPABASE_URL;
-    delete process.env.RESEND_API_KEY;
+    delete process.env.GMAIL_USER;
+    delete process.env.GMAIL_APP_PASSWORD;
+    delete process.env.MAIL_FROM;
 
     // 1. Local / dev signup records personalized welcome email in email_logs
     const created = await signupUser(
@@ -342,11 +346,13 @@ describe('Twiggy Commerce & Safety Engine', () => {
     const logsAfterRetry = await listUserEmailLogs(db, created.user.id);
     assert.equal(logsAfterRetry.length, 1);
 
-    // 2. Resend HTTPS API transport triggers on first Google OAuth signup, not returning login
+    // 2. Gmail SMTP transport triggers on first Google OAuth signup, not returning login
     process.env.SUPABASE_URL = 'https://example.supabase.co';
-    process.env.RESEND_API_KEY = 're_test_123456';
+    process.env.GMAIL_USER = 'sidharth.demo@gmail.com';
+    process.env.GMAIL_APP_PASSWORD = 'abcd efgh ijkl mnop';
 
-    const sentRequests: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const sentEmails: Array<{ from: string; to: string; subject: string; html: string; text: string }> =
+      [];
     const fakeSupabaseFetch = (async () =>
       new Response(
         JSON.stringify({
@@ -357,45 +363,50 @@ describe('Twiggy Commerce & Safety Engine', () => {
         { status: 200, headers: { 'content-type': 'application/json' } }
       )) as unknown as typeof fetch;
 
-    const fakeResendFetch = (async (url: string, init?: RequestInit) => {
-      sentRequests.push({
-        url,
-        body: JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>,
-      });
-      return new Response(JSON.stringify({ id: 'resend_msg_999' }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
-    }) as unknown as typeof fetch;
+    const fakeSmtpSender = async (payload: {
+      from: string;
+      to: string;
+      subject: string;
+      html: string;
+      text: string;
+    }) => {
+      sentEmails.push(payload);
+      return { messageId: '<smtp-msg-999@smtp.gmail.com>' };
+    };
 
     const firstOAuth = await loginWithSupabaseToken(
       db,
       { access_token: 'valid-supabase-jwt-welcome' },
-      { fetcher: fakeSupabaseFetch, waitForEmail: true, emailFetcher: fakeResendFetch }
+      { fetcher: fakeSupabaseFetch, waitForEmail: true, emailSender: fakeSmtpSender }
     );
     assert.equal(firstOAuth.is_new_user, true);
     assert.equal(firstOAuth.welcome_email_queued, true);
-    assert.equal(sentRequests.length, 1);
-    assert.equal(sentRequests[0].url, 'https://api.resend.com/emails');
+    assert.equal(sentEmails.length, 1);
+    assert.equal(sentEmails[0].from, 'Twiggy Genie <sidharth.demo@gmail.com>');
+    assert.equal(sentEmails[0].to, 'oauth.welcome@example.com');
 
     const oauthLogs = await listUserEmailLogs(db, firstOAuth.user.id);
     assert.equal(oauthLogs.length, 1);
     assert.equal(oauthLogs[0].status, 'sent');
-    assert.equal(oauthLogs[0].provider, 'resend');
-    assert.equal(oauthLogs[0].provider_message_id, 'resend_msg_999');
+    assert.equal(oauthLogs[0].provider, 'gmail-smtp');
+    assert.equal(oauthLogs[0].provider_message_id, '<smtp-msg-999@smtp.gmail.com>');
 
     // Returning Google OAuth login must NOT send a duplicate welcome email
     const secondOAuth = await loginWithSupabaseToken(
       db,
       { access_token: 'valid-supabase-jwt-welcome' },
-      { fetcher: fakeSupabaseFetch, waitForEmail: true, emailFetcher: fakeResendFetch }
+      { fetcher: fakeSupabaseFetch, waitForEmail: true, emailSender: fakeSmtpSender }
     );
     assert.equal(secondOAuth.is_new_user, false);
     assert.equal(secondOAuth.welcome_email_queued, false);
-    assert.equal(sentRequests.length, 1);
+    assert.equal(sentEmails.length, 1);
 
-    if (prevResend) process.env.RESEND_API_KEY = prevResend;
-    else delete process.env.RESEND_API_KEY;
+    if (prevGmailUser) process.env.GMAIL_USER = prevGmailUser;
+    else delete process.env.GMAIL_USER;
+    if (prevGmailPass) process.env.GMAIL_APP_PASSWORD = prevGmailPass;
+    else delete process.env.GMAIL_APP_PASSWORD;
+    if (prevMailFrom) process.env.MAIL_FROM = prevMailFrom;
+    else delete process.env.MAIL_FROM;
     if (prevUrl) process.env.SUPABASE_URL = prevUrl;
     else delete process.env.SUPABASE_URL;
   });

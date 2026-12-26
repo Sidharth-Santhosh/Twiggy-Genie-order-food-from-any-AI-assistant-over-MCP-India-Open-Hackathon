@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { DatabaseClient } from '@twiggy/database';
 import type { UserProfile } from '@twiggy/shared';
+import nodemailer from 'nodemailer';
 
 export interface EmailLogRecord {
   id: string;
@@ -15,10 +16,20 @@ export interface EmailLogRecord {
   created_at: string;
 }
 
+export interface SmtpSendPayload {
+  from: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}
+
+export type EmailSender = (payload: SmtpSendPayload) => Promise<{ messageId?: string | null }>;
+
 export interface SendWelcomeEmailOptions {
   signupMethod?: 'email' | 'google';
   appUrl?: string;
-  fetcher?: typeof fetch;
+  sender?: EmailSender;
 }
 
 const ensuredDbs = new WeakSet<object>();
@@ -220,43 +231,68 @@ async function deliverViaConfiguredProvider(params: {
   subject: string;
   html: string;
   text: string;
-  fetcher?: typeof fetch;
+  sender?: EmailSender;
 }): Promise<{ provider: string; status: 'sent' | 'logged'; messageId: string | null }> {
+  const gmailUser = (process.env.GMAIL_USER || process.env.SMTP_USER)?.trim();
+  const rawPass = (process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS)?.trim();
+  const gmailPass = rawPass ? rawPass.replace(/\s+/g, '') : '';
+  const rawFrom = process.env.MAIL_FROM?.trim().replace(/^["']|["']$/g, '');
   const fromAddress =
-    process.env.MAIL_FROM?.trim() || 'Twiggy Genie <onboarding@resend.dev>';
+    rawFrom || (gmailUser ? `Twiggy Genie <${gmailUser}>` : 'Twiggy Genie <no-reply@twiggy.local>');
 
-  const resendApiKey = process.env.RESEND_API_KEY?.trim();
-  if (resendApiKey) {
-    const doFetch = params.fetcher ?? fetch;
-    const res = await doFetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+  if (params.sender || (gmailUser && gmailPass)) {
+    if (params.sender) {
+      const result = await params.sender({
         from: fromAddress,
-        to: [params.to],
+        to: params.to,
         subject: params.subject,
         html: params.html,
         text: params.text,
-      }),
+      });
+      return {
+        provider: 'gmail-smtp',
+        status: 'sent',
+        messageId: result?.messageId ?? null,
+      };
+    }
+
+    const smtpHost = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
+    const smtpPortRaw = Number(process.env.SMTP_PORT || '465');
+    const smtpPort = Number.isFinite(smtpPortRaw) && smtpPortRaw > 0 ? smtpPortRaw : 465;
+    const smtpSecure =
+      process.env.SMTP_SECURE !== undefined
+        ? process.env.SMTP_SECURE.trim().toLowerCase() === 'true'
+        : smtpPort === 465;
+
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpSecure,
+      auth: {
+        user: gmailUser,
+        pass: gmailPass,
+      },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
     });
-    const bodyText = await res.text();
-    if (!res.ok) {
-      throw new Error(`Resend API error (${res.status}): ${bodyText}`);
-    }
-    let messageId: string | null = null;
-    try {
-      const parsed = JSON.parse(bodyText) as { id?: string };
-      messageId = parsed.id ?? null;
-    } catch {
-      messageId = null;
-    }
-    return { provider: 'resend', status: 'sent', messageId };
+
+    const info = await transporter.sendMail({
+      from: fromAddress,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    });
+
+    return {
+      provider: 'gmail-smtp',
+      status: 'sent',
+      messageId: info.messageId ?? null,
+    };
   }
 
-  // Zero-config local / test outbox fallback (never breaks signup without RESEND_API_KEY)
+  // Zero-config local / test outbox fallback (never breaks signup without Gmail SMTP env vars)
   if (process.env.NODE_ENV !== 'test') {
     console.log(`[TwiggyMail:log] Welcome email queued for ${params.to} — "${params.subject}"`);
   }
@@ -299,14 +335,14 @@ export async function sendWelcomeEmail(
       subject,
       html,
       text,
-      fetcher: options?.fetcher,
+      sender: options?.sender,
     });
     provider = delivered.provider;
     status = delivered.status;
     messageId = delivered.messageId;
   } catch (err) {
     status = 'failed';
-    provider = 'resend';
+    provider = 'gmail-smtp';
     errorMessage = err instanceof Error ? err.message : String(err);
     console.error(`[TwiggyMail:error] Welcome email failed for ${user.email}: ${errorMessage}`);
   }
