@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, PackageCheck, Radio, XCircle } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { api, API_BASE, ApiError, getStoredToken } from '../lib/api';
+import { fetchOrdersCached, getCachedOrders, setCachedOrders } from '../lib/cache';
 import type { OrderStatus, OrderView } from '../types';
 
 const PIPELINE: OrderStatus[] = [
@@ -12,17 +14,30 @@ const PIPELINE: OrderStatus[] = [
 ];
 
 export function OrdersPage() {
-  const [orders, setOrders] = useState<OrderView[]>([]);
+  const { user } = useAuth();
+  const initialOrders = getCachedOrders(user?.id);
+  const [orders, setOrders] = useState<OrderView[]>(initialOrders ?? []);
   const [orderTab, setOrderTab] = useState<'all' | 'current' | 'past'>('all');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialOrders === null);
   const [error, setError] = useState<string | null>(null);
   const [sseConnected, setSseConnected] = useState(false);
 
   useEffect(() => {
-    api
-      .listOrders()
-      .then((res) => setOrders(res.orders))
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'Failed to load orders'))
+    const cached = getCachedOrders(user?.id);
+    if (cached) {
+      setOrders(cached);
+      setLoading(false);
+    }
+
+    fetchOrdersCached(user?.id)
+      .then((fresh) => {
+        setOrders(fresh);
+      })
+      .catch((err) => {
+        if (!cached) {
+          setError(err instanceof ApiError ? err.message : 'Failed to load orders');
+        }
+      })
       .finally(() => setLoading(false));
 
     const token = getStoredToken();
@@ -37,6 +52,7 @@ export function OrdersPage() {
       try {
         const data = JSON.parse((evt as MessageEvent).data) as { orders: OrderView[] };
         setOrders(data.orders);
+        setCachedOrders(user?.id, data.orders);
       } catch {
         // ignore
       }
@@ -46,9 +62,11 @@ export function OrdersPage() {
         const data = JSON.parse((evt as MessageEvent).data) as { order: OrderView };
         setOrders((prev) => {
           const exists = prev.some((o) => o.id === data.order.id);
-          return exists
+          const next = exists
             ? prev.map((o) => (o.id === data.order.id ? data.order : o))
             : [data.order, ...prev];
+          setCachedOrders(user?.id, next);
+          return next;
         });
       } catch {
         // ignore
@@ -59,13 +77,17 @@ export function OrdersPage() {
     return () => {
       es.close();
     };
-  }, []);
+  }, [user?.id]);
 
   const handleCancel = async (orderId: string) => {
     setError(null);
     try {
       const res = await api.cancelOrder(orderId, 'Cancelled by user');
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? res.order : o)));
+      setOrders((prev) => {
+        const next = prev.map((o) => (o.id === orderId ? res.order : o));
+        setCachedOrders(user?.id, next);
+        return next;
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not cancel order.');
     }

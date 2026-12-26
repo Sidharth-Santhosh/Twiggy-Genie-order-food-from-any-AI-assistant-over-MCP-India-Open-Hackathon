@@ -1,5 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api, ApiError, getStoredToken, setStoredToken } from '../lib/api';
+import {
+  clearAllUserCaches,
+  clearSafetyDependentCaches,
+  prefetchAuthenticatedTabs,
+  resetPrefetchedUsers,
+} from '../lib/cache';
 import { supabase } from '../lib/supabase';
 import type { CartView, DietType, UserProfile } from '../types';
 
@@ -72,6 +78,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [cart, loading]);
 
+  useEffect(() => {
+    if (user && getStoredToken()) {
+      prefetchAuthenticatedTabs(user);
+    }
+  }, [user]);
+
   const refreshCart = useCallback(async () => {
     if (!getStoredToken()) {
       setCart(null);
@@ -102,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         api.getCart().catch(() => null),
       ]);
       setUser(profileRes.user);
+      clearSafetyDependentCaches(profileRes.user.id);
       if (cartRes) {
         setCart(cartRes.cart);
       }
@@ -167,6 +180,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshCart, refreshProfile]);
 
   const login = async (email: string, password: string) => {
+    clearAllUserCaches();
+    resetPrefetchedUsers();
     const res = await api.login({ email, password });
     setStoredToken(res.token);
     setUser(res.user);
@@ -183,6 +198,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     allergens: string[];
     default_budget: number | null;
   }) => {
+    clearAllUserCaches();
+    resetPrefetchedUsers();
     const res = await api.signup(data);
     setStoredToken(res.token);
     setUser(res.user);
@@ -190,6 +207,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const loginDemoUser = async () => {
+    clearAllUserCaches();
+    resetPrefetchedUsers();
     const res = await api.createEvalToken({
       diet: 'veg',
       allergens: ['peanut'],
@@ -210,6 +229,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (supabase) {
       await supabase.auth.signOut().catch(() => {});
     }
+    clearAllUserCaches();
+    resetPrefetchedUsers();
     setStoredToken(null);
     setUser(null);
     setCart(null);

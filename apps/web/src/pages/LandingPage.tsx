@@ -18,11 +18,12 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
-import { api } from "../lib/api";
-import { RestaurantItem } from "../types";
+import type { RestaurantItem } from "../types";
 import { CuisineImage, FOOD_CATEGORIES } from "../components/FoodVisual";
 import { useAuth } from "../context/AuthContext";
 import { TwiggyLogo } from "../components/TwiggyLogo";
+import { fetchRestaurantsCached, getCachedRestaurants, prefetchMenu } from "../lib/cache";
+import { preloadRoute } from "../lib/routePreload";
 
 const SCENARIOS = [
   {
@@ -106,42 +107,25 @@ export function LandingPage() {
   const { user } = useAuth();
   const [city, setCity] = useState(user?.city || "All Cities");
   const [searchQuery, setSearchQuery] = useState("");
-  const [featured, setFeatured] = useState<RestaurantItem[]>(() => {
-    try {
-      const cached = sessionStorage.getItem(`twiggy_featured_${user?.city || "All Cities"}`);
-      return cached ? (JSON.parse(cached) as RestaurantItem[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const featuredParams = { limit: 14, city: city === "All Cities" ? undefined : city };
+  const [featured, setFeatured] = useState<RestaurantItem[]>(
+    () => getCachedRestaurants(user?.id, featuredParams) ?? []
+  );
   const [activeScenario, setActiveScenario] = useState(0);
 
   const catScrollRef = useRef<HTMLDivElement>(null);
   const kitchenScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const cacheKey = `twiggy_featured_${city}`;
-    try {
-      const cached = sessionStorage.getItem(cacheKey);
-      if (cached) {
-        setFeatured(JSON.parse(cached) as RestaurantItem[]);
-      }
-    } catch {
-      // ignore cache errors
+    const params = { limit: 14, city: city === "All Cities" ? undefined : city };
+    const cached = getCachedRestaurants(user?.id, params);
+    if (cached) {
+      setFeatured(cached);
     }
-
-    api
-      .searchRestaurants({ limit: 14, city: city === "All Cities" ? undefined : city })
-      .then((res) => {
-        setFeatured(res.restaurants);
-        try {
-          sessionStorage.setItem(cacheKey, JSON.stringify(res.restaurants));
-        } catch {
-          // ignore cache errors
-        }
-      })
+    fetchRestaurantsCached(user?.id, params)
+      .then(setFeatured)
       .catch(() => {});
-  }, [city]);
+  }, [city, user?.id]);
 
   const scrollContainer = (ref: React.RefObject<HTMLDivElement | null>, dir: -1 | 1) => {
     if (!ref.current) return;
@@ -402,6 +386,7 @@ export function LandingPage() {
           <div className="flex items-center gap-2">
             <Link
               to="/restaurants"
+              onMouseEnter={() => preloadRoute("/restaurants")}
               className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-[#1E6F3D] dark:text-[#6EE79D] hover:underline mr-2"
             >
               See All <ArrowRight className="w-3.5 h-3.5" />
@@ -432,8 +417,12 @@ export function LandingPage() {
           {featured.map((r) => (
             <div
               key={r.id}
-              onClick={() => navigate(`/restaurants?q=${encodeURIComponent(r.name)}`)}
-              className="group cursor-pointer shrink-0 w-[280px] bg-white dark:bg-[#122017] rounded-3xl border border-[#DDE8E0] dark:border-[#233A2B] hover:border-[#1E6F3D] dark:hover:border-[#4ADE80] overflow-hidden shadow-sm transition-all flex flex-col justify-between"
+              onClick={() => navigate(`/restaurants?highlight=${encodeURIComponent(r.id)}&city=${encodeURIComponent(r.city)}`)}
+              onMouseEnter={() => {
+                preloadRoute("/restaurants");
+                prefetchMenu(user?.id, r.id);
+              }}
+              className="group cursor-pointer shrink-0 w-[280px] bg-white dark:bg-[#122017] rounded-3xl border border-[#DDE8E0] dark:border-[#233A2B] hover:border-[#1E6F3D] dark:hover:border-[#4ADE80] overflow-hidden shadow-sm transition duration-150 active:scale-[0.99] flex flex-col justify-between"
             >
               <div className="relative h-40 overflow-hidden bg-[#E7F3EA] dark:bg-[#182B1F]">
                 <CuisineImage

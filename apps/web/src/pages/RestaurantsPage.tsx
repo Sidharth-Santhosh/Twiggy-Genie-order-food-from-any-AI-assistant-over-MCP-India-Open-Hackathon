@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -18,7 +18,14 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { api, ApiError } from '../lib/api';
+import { ApiError } from '../lib/api';
+import {
+  fetchMenuCached,
+  fetchRestaurantsCached,
+  getCachedMenu,
+  getCachedRestaurants,
+  prefetchMenu,
+} from '../lib/cache';
 import { optimisticAddDish, optimisticUpdateQuantity } from '../lib/optimisticCart';
 import type { DishItem, RestaurantItem } from '../types';
 import { CuisineImage, FOOD_CATEGORIES } from '../components/FoodVisual';
@@ -51,7 +58,9 @@ export function RestaurantsPage() {
 
   const [city, setCity] = useState(searchParams.get('city') || user?.city || 'Bengaluru');
   const [cuisine, setCuisine] = useState('');
-  const [query, setQuery] = useState(searchParams.get('query') || '');
+  const initialSearchQuery = searchParams.get('query') || searchParams.get('q') || '';
+  const [query, setQuery] = useState(initialSearchQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialSearchQuery);
   const [vegOnly, setVegOnly] = useState(false);
   const [jainOnly, setJainOnly] = useState(false);
   const [maxPriceBand, setMaxPriceBand] = useState('');
@@ -59,8 +68,30 @@ export function RestaurantsPage() {
   const [maxEta, setMaxEta] = useState('');
   const [showClosed, setShowClosed] = useState(true);
 
-  const [restaurants, setRestaurants] = useState<RestaurantItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 180);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  const filterParams = useMemo(
+    () => ({
+      city,
+      cuisine: cuisine || undefined,
+      query: debouncedQuery || undefined,
+      veg_only: vegOnly || undefined,
+      jain_only: jainOnly || undefined,
+      max_price_band: maxPriceBand ? Number(maxPriceBand) : undefined,
+      min_rating: minRating ? Number(minRating) : undefined,
+      max_eta_minutes: maxEta ? Number(maxEta) : undefined,
+      only_open: !showClosed,
+      limit: 50,
+    }),
+    [city, cuisine, debouncedQuery, vegOnly, jainOnly, maxPriceBand, minRating, maxEta, showClosed]
+  );
+
+  const initialRestaurants = getCachedRestaurants(user?.id, filterParams);
+  const [restaurants, setRestaurants] = useState<RestaurantItem[]>(initialRestaurants ?? []);
+  const [loading, setLoading] = useState(initialRestaurants === null);
 
   const [selectedMenu, setSelectedMenu] = useState<{
     restaurant: RestaurantItem;
@@ -71,47 +102,58 @@ export function RestaurantsPage() {
   const [actionMsg, setActionMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const loadRestaurants = useCallback(async () => {
-    setLoading(true);
+    const cached = getCachedRestaurants(user?.id, filterParams);
+    if (cached) {
+      setRestaurants(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
-      const res = await api.searchRestaurants({
-        city,
-        cuisine: cuisine || undefined,
-        query: query.trim() || undefined,
-        veg_only: vegOnly || undefined,
-        jain_only: jainOnly || undefined,
-        max_price_band: maxPriceBand ? Number(maxPriceBand) : undefined,
-        min_rating: minRating ? Number(minRating) : undefined,
-        max_eta_minutes: maxEta ? Number(maxEta) : undefined,
-        only_open: !showClosed,
-        limit: 50,
-      });
-      setRestaurants(res.restaurants);
+      const fresh = await fetchRestaurantsCached(user?.id, filterParams);
+      setRestaurants(fresh);
     } finally {
       setLoading(false);
     }
-  }, [city, cuisine, query, vegOnly, jainOnly, maxPriceBand, minRating, maxEta, showClosed]);
+  }, [user?.id, filterParams]);
 
   useEffect(() => {
     void loadRestaurants();
   }, [loadRestaurants]);
 
-  const openMenu = async (restaurantId: string) => {
-    setMenuLoading(true);
-    setActionMsg(null);
-    try {
-      const res = await api.getMenu(restaurantId);
-      setSelectedMenu(res);
-    } finally {
-      setMenuLoading(false);
-    }
-  };
+  const openMenu = useCallback(
+    async (restaurantId: string) => {
+      setActionMsg(null);
+      const cached = getCachedMenu(user?.id, restaurantId);
+      if (cached) {
+        setSelectedMenu(cached);
+        setMenuLoading(false);
+      } else {
+        setMenuLoading(true);
+      }
+      try {
+        const res = await fetchMenuCached(user?.id, restaurantId);
+        setSelectedMenu(res);
+      } catch (err) {
+        if (!cached) {
+          setActionMsg({
+            type: 'err',
+            text: err instanceof ApiError ? err.message : 'Could not load restaurant menu.',
+          });
+        }
+      } finally {
+        setMenuLoading(false);
+      }
+    },
+    [user?.id]
+  );
 
   useEffect(() => {
     const highlight = searchParams.get('highlight');
     if (highlight) {
       void openMenu(highlight);
     }
-  }, [searchParams]);
+  }, [searchParams, openMenu]);
 
   const handleAddDish = (dish: DishItem) => {
     setActionMsg(null);
@@ -411,7 +453,9 @@ export function RestaurantsPage() {
               key={r.id}
               type="button"
               onClick={() => openMenu(r.id)}
-              className="group overflow-hidden rounded-3xl border border-[#DDE8E0] bg-white text-left shadow-xs transition hover:-translate-y-0.5 hover:border-[#1E6F3D] hover:shadow-md flex flex-col justify-between dark:border-[#233A2B] dark:bg-[#122017] dark:hover:border-[#4ADE80]"
+              onMouseEnter={() => prefetchMenu(user?.id, r.id)}
+              onFocus={() => prefetchMenu(user?.id, r.id)}
+              className="group overflow-hidden rounded-3xl border border-[#DDE8E0] bg-white text-left shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-[#1E6F3D] hover:shadow-md active:scale-[0.99] flex flex-col justify-between dark:border-[#233A2B] dark:bg-[#122017] dark:hover:border-[#4ADE80]"
             >
               <div className="relative h-44 w-full overflow-hidden bg-[#E7F3EA] dark:bg-[#182B1F]">
                 <CuisineImage

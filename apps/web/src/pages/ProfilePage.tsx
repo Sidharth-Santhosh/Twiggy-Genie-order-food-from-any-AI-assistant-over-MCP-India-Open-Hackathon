@@ -12,6 +12,16 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, API_BASE, getStoredToken } from '../lib/api';
+import {
+  clearSafetyDependentCaches,
+  dedupeFetch,
+  fetchOrdersCached,
+  getCached,
+  getCachedOrders,
+  scopeForUser,
+  type EmailLogSnapshot,
+  type PreferencesSnapshot,
+} from '../lib/cache';
 import type { DietType, OrderView } from '../types';
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
@@ -33,35 +43,44 @@ export function ProfilePage() {
   const [budget, setBudget] = useState(user?.default_budget ? String(user.default_budget) : '');
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
-  const [orders, setOrders] = useState<OrderView[]>([]);
-  const [prefs, setPrefs] = useState<{
-    favorite_restaurants: Array<{ restaurant_id: string; name: string; order_count: number }>;
-    frequent_dishes: Array<{ dish_id: string; name: string; restaurant_id: string; count: number }>;
-  } | null>(null);
-  const [emailLogs, setEmailLogs] = useState<
-    Array<{
-      id: string;
-      recipient_email: string;
-      template: string;
-      subject: string;
-      provider: string;
-      status: 'sent' | 'logged' | 'failed';
-      created_at: string;
-    }>
-  >([]);
+  const scope = scopeForUser(user?.id);
+  const [orders, setOrders] = useState<OrderView[]>(() => getCachedOrders(user?.id) ?? []);
+  const [prefs, setPrefs] = useState<PreferencesSnapshot | null>(() =>
+    getCached<PreferencesSnapshot>(scope, 'preferences')
+  );
+  const [emailLogs, setEmailLogs] = useState<EmailLogSnapshot[]>(
+    () => getCached<EmailLogSnapshot[]>(scope, 'emails') ?? []
+  );
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (user) {
+      const userScope = scopeForUser(user.id);
       setName(user.name);
       setCity(user.city);
       setAddress(user.address);
       setDiet(user.diet);
       setAllergens(user.allergens);
       setBudget(user.default_budget ? String(user.default_budget) : '');
-      api.getPreferences().then(setPrefs).catch(() => {});
-      api.getEmailLogs().then((r) => setEmailLogs(r.emails)).catch(() => {});
-      api.listOrders().then((r) => setOrders(r.orders)).catch(() => {});
+
+      const cachedPrefs = getCached<PreferencesSnapshot>(userScope, 'preferences');
+      const cachedEmails = getCached<EmailLogSnapshot[]>(userScope, 'emails');
+      const cachedOrders = getCachedOrders(user.id);
+      if (cachedPrefs) setPrefs(cachedPrefs);
+      if (cachedEmails) setEmailLogs(cachedEmails);
+      if (cachedOrders) setOrders(cachedOrders);
+
+      void Promise.allSettled([
+        dedupeFetch<PreferencesSnapshot>(userScope, 'preferences', () => api.getPreferences()).then(
+          setPrefs
+        ),
+        dedupeFetch<EmailLogSnapshot[]>(
+          userScope,
+          'emails',
+          async () => (await api.getEmailLogs()).emails
+        ).then(setEmailLogs),
+        fetchOrdersCached(user.id).then(setOrders),
+      ]);
     }
   }, [user]);
 
@@ -82,6 +101,7 @@ export function ProfilePage() {
         allergens,
         default_budget: budget.trim() ? Number(budget) : null,
       });
+      clearSafetyDependentCaches(user?.id);
       await refreshProfile();
       setSavedMsg('Preferences saved. Your dietary and allergy settings are now active.');
     } finally {

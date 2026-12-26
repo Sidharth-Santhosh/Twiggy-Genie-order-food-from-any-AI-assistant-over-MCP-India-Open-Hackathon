@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { TwiggyLogo } from './TwiggyLogo';
+import { preloadRoute } from '../lib/routePreload';
 
 export function Navbar() {
   const { user, cart, logout } = useAuth();
@@ -56,7 +57,10 @@ export function Navbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
+                onMouseEnter={() => preloadRoute(item.to)}
+                onFocus={() => preloadRoute(item.to)}
+                onTouchStart={() => preloadRoute(item.to)}
+                className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition duration-100 active:scale-[0.98] ${
                   active
                     ? 'bg-[#1E6F3D] text-white shadow-xs dark:bg-[#238649]'
                     : 'text-[#44574A] hover:bg-[#EEF6F0] hover:text-[#152218] dark:text-[#A9C2B1] dark:hover:bg-[#182B1F] dark:hover:text-[#ECF5EE]'
@@ -115,7 +119,10 @@ export function Navbar() {
           ) : (
             <Link
               to="/auth"
-              className="rounded-full bg-[#1E6F3D] px-5 py-2 text-sm font-bold text-white shadow-xs transition hover:bg-[#16572F] dark:bg-[#238649] dark:hover:bg-[#1E6F3D]"
+              onMouseEnter={() => preloadRoute('/auth')}
+              onFocus={() => preloadRoute('/auth')}
+              onTouchStart={() => preloadRoute('/auth')}
+              className="rounded-full bg-[#1E6F3D] px-5 py-2 text-sm font-bold text-white shadow-xs transition duration-100 hover:bg-[#16572F] active:scale-[0.98] dark:bg-[#238649] dark:hover:bg-[#1E6F3D]"
             >
               Sign In
             </Link>
@@ -133,7 +140,8 @@ export function Navbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex flex-col items-center gap-0.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                onTouchStart={() => preloadRoute(item.to)}
+                className={`flex flex-col items-center gap-0.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition duration-100 active:scale-95 ${
                   active
                     ? 'text-[#1E6F3D] dark:text-[#6EE79D]'
                     : 'text-[#55685B] dark:text-[#9BB5A4]'

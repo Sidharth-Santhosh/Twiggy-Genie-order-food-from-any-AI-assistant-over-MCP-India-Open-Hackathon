@@ -1,21 +1,18 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LandingPage } from './pages/LandingPage';
+import { preloadAllRoutes, routeLoaders } from './lib/routePreload';
 
-const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
-const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
-const WorkspacePage = lazy(() =>
-  import('./pages/WorkspacePage').then((m) => ({ default: m.WorkspacePage }))
-);
-const RestaurantsPage = lazy(() =>
-  import('./pages/RestaurantsPage').then((m) => ({ default: m.RestaurantsPage }))
-);
-const OrdersPage = lazy(() => import('./pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
-const CartPage = lazy(() => import('./pages/CartPage').then((m) => ({ default: m.CartPage })));
+const AuthPage = lazy(routeLoaders['/auth']);
+const ProfilePage = lazy(routeLoaders['/profile']);
+const WorkspacePage = lazy(routeLoaders['/workspace']);
+const RestaurantsPage = lazy(routeLoaders['/restaurants']);
+const OrdersPage = lazy(routeLoaders['/orders']);
+const CartPage = lazy(routeLoaders['/cart']);
 
 function PageLoader() {
   return (
@@ -26,6 +23,18 @@ function PageLoader() {
 }
 
 export function App() {
+  useEffect(() => {
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (win.requestIdleCallback) {
+      const id = win.requestIdleCallback(() => preloadAllRoutes(), { timeout: 1000 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => preloadAllRoutes(), 350);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <ThemeProvider>
       <AuthProvider>
