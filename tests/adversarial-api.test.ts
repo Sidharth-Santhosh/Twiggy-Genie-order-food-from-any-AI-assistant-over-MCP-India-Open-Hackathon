@@ -160,7 +160,9 @@ describe('Adversarial Security, REST API & Multi-User Isolation', () => {
 
   it('returns 503 with honest message when agent chat runs without GROQ_API_KEY', async () => {
     const oldKey = process.env.GROQ_API_KEY;
+    const oldKeys = process.env.GROQ_API_KEYS;
     delete process.env.GROQ_API_KEY;
+    delete process.env.GROQ_API_KEYS;
 
     const tRes = await fetch(`${baseUrl}/api/eval/token`, {
       method: 'POST',
@@ -180,5 +182,6 @@ describe('Adversarial Security, REST API & Multi-User Isolation', () => {
     assert.equal(chatRes.status, 503);
 
     if (oldKey) process.env.GROQ_API_KEY = oldKey;
+    if (oldKeys) process.env.GROQ_API_KEYS = oldKeys;
   });
 });

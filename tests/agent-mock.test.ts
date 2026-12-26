@@ -126,4 +126,72 @@ describe('Genie Agent Tool-Calling Loop & Guardrail Integration', () => {
     const cart = await viewCart(db, evalUser.profile);
     assert.equal(cart.item_count, 1);
   });
+
+  it('recovers from temporary 429 TPM rate limits across model rotation and cooldown backoff', async () => {
+    const evalUser = await createEvalUserAndToken(db, {
+      diet: 'veg',
+      allergens: ['peanut'],
+      city: 'Bengaluru',
+      budget: 300,
+    });
+
+    const modelsTried: string[] = [];
+    let callCount = 0;
+    const rateLimitStub = {
+      chat: {
+        completions: {
+          create: async (req: { model: string }) => {
+            modelsTried.push(req.model);
+            callCount++;
+            // First 3 attempts (one per configured fallback model) hit temporary TPM 429 (with short retry)
+            if (callCount <= 3) {
+              const err = Object.assign(
+                new Error(
+                  `429 Rate limit reached for model ${req.model} on tokens per minute (TPM). Please try again in 50ms.`
+                ),
+                { status: 429 }
+              );
+              throw err;
+            }
+            return {
+              id: 'chatcmpl-recovered',
+              object: 'chat.completion',
+              created: Math.floor(Date.now() / 1000),
+              model: req.model,
+              usage: { prompt_tokens: 120, completion_tokens: 30, total_tokens: 150 },
+              choices: [
+                {
+                  index: 0,
+                  finish_reason: 'stop',
+                  logprobs: null,
+                  message: {
+                    role: 'assistant',
+                    content: 'Recovered after brief TPM cooldown. Here are your Bengaluru options.',
+                  },
+                },
+              ],
+            };
+          },
+        },
+      },
+    } as unknown as Groq;
+
+    const statuses: string[] = [];
+    const res = await runGenieAgent({
+      db,
+      user: evalUser.profile,
+      userMessage: 'Find spicy veg options under 300',
+      groqClient: rateLimitStub,
+      onEvent: (ev) => {
+        if (ev.type === 'status') statuses.push(ev.message);
+      },
+    });
+
+    assert.equal(callCount, 4);
+    assert.ok(modelsTried.includes('openai/gpt-oss-120b'));
+    assert.ok(modelsTried.includes('openai/gpt-oss-20b'));
+    assert.ok(modelsTried.includes('qwen/qwen3.8-27b'));
+    assert.ok(statuses.some((s) => s.includes('Refreshing AI token window')));
+    assert.ok(res.reply.includes('Recovered after brief TPM cooldown'));
+  });
 });

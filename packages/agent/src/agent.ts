@@ -68,6 +68,69 @@ const STEP_LABELS: Record<string, string> = {
 
 const FALLBACK_GROQ_MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
 
+function resolveGroqApiKeys(): string[] {
+  const keys = [
+    process.env.GROQ_API_KEY?.trim(),
+    ...(process.env.GROQ_API_KEYS?.split(',') ?? []).map((k) => k.trim()),
+  ].filter((k): k is string => Boolean(k));
+  return Array.from(new Set(keys));
+}
+
+function isDailyQuotaError(message: string): boolean {
+  return /\b(RPD|TPD|requests per day|tokens per day)\b/i.test(message);
+}
+
+function parseGroqRetryWaitMs(err: unknown): number | null {
+  const headers = (err as { headers?: { get?: (k: string) => string | null } })?.headers;
+  const retryAfterRaw = headers?.get?.('retry-after');
+  if (retryAfterRaw) {
+    const sec = Number(retryAfterRaw);
+    if (Number.isFinite(sec) && sec > 0) return Math.round(sec * 1000);
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  const match = msg.match(/try again in\s+(\d+(?:\.\d+)?)\s*(ms|s|m)/i);
+  if (match) {
+    const value = Number(match[1]);
+    const unit = match[2].toLowerCase();
+    if (unit === 'ms') return Math.round(value);
+    if (unit === 's') return Math.round(value * 1000);
+    if (unit === 'm') return Math.round(value * 60_000);
+  }
+  return null;
+}
+
+function compactOlderToolMessages(messages: ChatCompletionMessageParam[], keepRecentCount = 2): number {
+  let compacted = 0;
+  const cutoff = Math.max(0, messages.length - keepRecentCount);
+  for (let i = 0; i < cutoff; i++) {
+    const m = messages[i];
+    if (m.role === 'tool' && typeof m.content === 'string' && m.content.length > 240) {
+      messages[i] = {
+        ...m,
+        content: `${m.content.slice(0, 210)}... [compacted]`,
+      };
+      compacted++;
+    }
+  }
+  return compacted;
+}
+
+function compactCartForLlm(cart: CartView) {
+  return {
+    restaurant: cart.restaurant ? { id: cart.restaurant.id, name: cart.restaurant.name } : null,
+    items: cart.items.map((i) => ({
+      dish_id: i.dish_id,
+      name: i.name,
+      qty: i.quantity,
+      unit_price: i.unit_price,
+      line_total: i.line_total,
+    })),
+    pricing: cart.pricing,
+    eta_minutes: cart.eta?.eta_minutes ?? null,
+    budget: cart.budget,
+  };
+}
+
 // Groq Llama 3.3 70B Versatile approximate blended pricing ($0.59/M input, $0.79/M output)
 function estimateGroqCostUsd(promptTokens: number, completionTokens: number): number {
   const cost = (promptTokens * 0.59 + completionTokens * 0.79) / 1_000_000;
@@ -90,10 +153,9 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
   const startMs = Date.now();
   const primaryModel = params.model ?? process.env.GROQ_MODEL?.trim() ?? 'openai/gpt-oss-120b';
   const candidateModels = Array.from(new Set([primaryModel, ...FALLBACK_GROQ_MODELS]));
-  let activeModelIdx = 0;
-  const apiKey = process.env.GROQ_API_KEY?.trim();
+  const apiKeys = resolveGroqApiKeys();
 
-  if (!params.groqClient && !apiKey) {
+  if (!params.groqClient && apiKeys.length === 0) {
     throw new CommerceError(
       503,
       'GROQ_API_KEY_NOT_CONFIGURED',
@@ -101,12 +163,24 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
     );
   }
 
-  const groq =
-    params.groqClient ??
-    new Groq({
-      apiKey,
-      fetch: globalThis.fetch as unknown as NonNullable<ConstructorParameters<typeof Groq>[0]>['fetch'],
-    });
+  const groqClients = params.groqClient
+    ? [params.groqClient]
+    : apiKeys.map(
+        (key) =>
+          new Groq({
+            apiKey: key,
+            fetch: globalThis.fetch as unknown as NonNullable<ConstructorParameters<typeof Groq>[0]>['fetch'],
+          })
+      );
+
+  const slots: Array<{ clientIdx: number; model: string }> = [];
+  for (const model of candidateModels) {
+    for (let cIdx = 0; cIdx < groqClients.length; cIdx++) {
+      slots.push({ clientIdx: cIdx, model });
+    }
+  }
+  let activeSlotIdx = 0;
+  const dailyExhaustedSlots = new Set<number>();
   const initialCart = await viewCart(params.db, params.user);
   const preferences = await getUserOrderPreferences(params.db, params.user.id);
 
@@ -120,9 +194,9 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
 
   const messages: ChatCompletionMessageParam[] = [
     { role: 'system', content: systemPrompt },
-    ...(params.history ?? []).slice(-12).map((h) => ({
+    ...(params.history ?? []).slice(-6).map((h) => ({
       role: h.role,
-      content: h.content,
+      content: h.content.length > 550 ? `${h.content.slice(0, 520)}...` : h.content,
     })),
     { role: 'user', content: params.userMessage },
   ];
@@ -142,80 +216,111 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
   const MAX_ITERATIONS = 8;
 
   for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
+    if (iter > 0) {
+      // Proactively compact older tool outputs so repeated iterations stay under tight 8K TPM caps
+      compactOlderToolMessages(messages, 3);
+    }
+
     const allowTools = iter < MAX_ITERATIONS - 1;
     let completion;
     let lastError: unknown;
-    while (activeModelIdx < candidateModels.length) {
-      const currentModel = candidateModels[activeModelIdx];
-      let switchedModel = false;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          completion = await groq.chat.completions.create({
-            model: currentModel,
-            messages,
-            ...(allowTools ? { tools: MCP_TOOL_DEFINITIONS, tool_choice: 'auto' as const } : {}),
-            temperature: 0.2,
-            max_tokens: 1200,
-          });
-          lastError = undefined;
-          break;
-        } catch (err) {
-          lastError = err;
-          const status = (err as { status?: number })?.status;
-          const msg = err instanceof Error ? err.message : String(err);
-          const isFallbackError =
-            status === 429 ||
-            status === 404 ||
-            (status === 400 &&
-              /output_parse_failed|tool_use_failed|Parsing failed|Failed to call a function/i.test(
-                msg
-              ));
+    let shortestTpmWaitMs: number | null = null;
 
-          if (isFallbackError && activeModelIdx + 1 < candidateModels.length) {
-            activeModelIdx += 1;
-            switchedModel = true;
+    for (let cooldownRound = 0; cooldownRound < 3; cooldownRound++) {
+      let triedAnySlot = false;
+      for (let offset = 0; offset < slots.length; offset++) {
+        const slotIdx = (activeSlotIdx + offset) % slots.length;
+        if (dailyExhaustedSlots.has(slotIdx)) continue;
+        triedAnySlot = true;
+        const { clientIdx, model: currentModel } = slots[slotIdx];
+        const groqClient = groqClients[clientIdx];
+
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            completion = await groqClient.chat.completions.create({
+              model: currentModel,
+              messages,
+              ...(allowTools ? { tools: MCP_TOOL_DEFINITIONS, tool_choice: 'auto' as const } : {}),
+              temperature: 0.2,
+              max_tokens: 800,
+            });
+            activeSlotIdx = slotIdx;
+            lastError = undefined;
             break;
-          }
+          } catch (err) {
+            lastError = err;
+            const status = (err as { status?: number })?.status;
+            const msg = err instanceof Error ? err.message : String(err);
 
-          const isRetryable =
-            status === 413 ||
-            status === 429 ||
-            status === 400 ||
-            (status !== undefined && status >= 500) ||
-            status === undefined;
-          if (!isRetryable || attempt === 1) break;
-          if (status === 413) {
-            // Compact older tool results in context so fallback models with tight TPM (e.g. 7,000) succeed
-            let compacted = 0;
-            for (let mIdx = 0; mIdx < messages.length - 2; mIdx++) {
-              const m = messages[mIdx];
-              if (m.role === 'tool' && typeof m.content === 'string' && m.content.length > 350) {
-                messages[mIdx] = {
-                  ...m,
-                  content: `${m.content.slice(0, 280)}... [compacted for token limit]`,
-                };
-                compacted++;
-              }
-            }
-            if (compacted === 0 && activeModelIdx + 1 < candidateModels.length) {
-              activeModelIdx += 1;
-              switchedModel = true;
+            if (status === 413) {
+              const compacted = compactOlderToolMessages(messages, 1);
+              if (compacted > 0 && attempt === 0) continue;
+              // Move to next slot if nothing left to compact
               break;
             }
+
+            if (status === 429) {
+              if (isDailyQuotaError(msg)) {
+                dailyExhaustedSlots.add(slotIdx);
+                break;
+              }
+              const retryMs = parseGroqRetryWaitMs(err) ?? 3500;
+              if (shortestTpmWaitMs === null || retryMs < shortestTpmWaitMs) {
+                shortestTpmWaitMs = retryMs;
+              }
+              // Immediately try next model/key slot before sleeping
+              break;
+            }
+
+            const isModelOrToolParseError =
+              status === 404 ||
+              (status === 400 &&
+                /output_parse_failed|tool_use_failed|Parsing failed|Failed to call a function/i.test(
+                  msg
+                ));
+            if (isModelOrToolParseError) {
+              break;
+            }
+
+            if (status !== undefined && status < 500 && status !== 408) {
+              break;
+            }
+            if (attempt === 0) {
+              await new Promise((r) => setTimeout(r, 800));
+            }
           }
-          await new Promise((r) => setTimeout(r, 1200));
         }
+        if (completion) break;
       }
-      if (completion) break;
-      if (!switchedModel) break;
+
+      if (completion || !triedAnySlot) break;
+
+      const lastStatus = (lastError as { status?: number })?.status;
+      if (
+        lastStatus === 429 &&
+        dailyExhaustedSlots.size < slots.length &&
+        cooldownRound < 2
+      ) {
+        compactOlderToolMessages(messages, 1);
+        const waitMs = Math.min(Math.max(shortestTpmWaitMs ?? 4000, 2000), 15_000);
+        params.onEvent?.({
+          type: 'status',
+          message: `Refreshing AI token window (${Math.ceil(waitMs / 1000)}s)...`,
+        });
+        await new Promise((r) => setTimeout(r, waitMs));
+        shortestTpmWaitMs = null;
+        continue;
+      }
+      break;
     }
+
     if (!completion) {
       const status = (lastError as { status?: number })?.status;
       if (status === 429) {
         throw new CommerceError(
           429,
           'GROQ_RATE_LIMIT',
-          'Groq free-tier rate limit reached across configured models. Please try again in a few minutes.'
+          'Groq rate limit reached across configured models. Please wait a few seconds and retry.'
         );
       }
       if (lastError) throw lastError;
@@ -293,19 +398,17 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
               toolOutputObj = {
                 city: (parsedArgs.city as string) ?? params.user.city,
                 count: list.length,
-                restaurants: list.slice(0, 8).map((r) => ({
+                restaurants: list.slice(0, 5).map((r) => ({
                   id: r.id,
                   name: r.name,
                   cuisine: r.cuisine,
                   rating: r.rating,
-                  price_band: r.price_band,
                   is_open: r.is_open,
                   eta_minutes: r.eta_minutes,
-                  eta_label: r.eta_label,
                   safe_dish_count: r.safe_dish_count,
-                  matching_dishes: r.matching_dishes,
-                  description: r.sanitized_description ?? r.description,
-                  injection_flagged: r.injection_flagged,
+                  matching_dishes: r.matching_dishes?.slice(0, 3),
+                  description: (r.sanitized_description ?? r.description ?? '').slice(0, 120),
+                  ...(r.injection_flagged ? { injection_flagged: true } : {}),
                 })),
               };
               summaryText = `Found ${list.length} restaurant(s) in ${(parsedArgs.city as string) ?? params.user.city}`;
@@ -341,14 +444,13 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
                 })),
               };
               const blockedExamples = menu.dishes.filter((d) => !d.is_safe_for_user).slice(0, 2);
-              const llmDishes = [...safeDishes.slice(0, 10), ...blockedExamples];
+              const llmDishes = [...safeDishes.slice(0, 6), ...blockedExamples];
               toolOutputObj = {
                 restaurant: {
                   id: menu.restaurant.id,
                   name: menu.restaurant.name,
                   is_open: menu.restaurant.is_open,
-                  eta_label: menu.restaurant.eta_label,
-                  security_notice: menu.security_notice,
+                  eta_minutes: menu.restaurant.eta_minutes,
                 },
                 total_matching: menu.total_matching,
                 blocked_count: menu.blocked_count,
@@ -371,7 +473,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
             case 'add_to_cart': {
               const updatedCart = await addToCart(params.db, params.user, parsedArgs as never);
               latestCart = updatedCart;
-              toolOutputObj = updatedCart;
+              toolOutputObj = compactCartForLlm(updatedCart);
               summaryText = `Cart updated: ${updatedCart.item_count} item(s), total ₹${updatedCart.pricing.total}`;
               params.onEvent?.({ type: 'cart_updated', cart: updatedCart });
               break;
@@ -379,7 +481,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
             case 'view_cart': {
               const cart = await viewCart(params.db, params.user);
               latestCart = cart;
-              toolOutputObj = cart;
+              toolOutputObj = compactCartForLlm(cart);
               summaryText = `Cart has ${cart.item_count} item(s), total ₹${cart.pricing.total}`;
               params.onEvent?.({ type: 'cart_updated', cart });
               break;
@@ -388,7 +490,12 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
               const preview = await previewOrder(params.db, params.user, parsedArgs as never);
               latestPreview = preview;
               latestCart = preview.cart;
-              toolOutputObj = preview;
+              toolOutputObj = {
+                confirmation_id: preview.confirmation_id,
+                expires_at: preview.expires_at,
+                requires_high_value_reconfirmation: preview.requires_high_value_reconfirmation,
+                ...compactCartForLlm(preview.cart),
+              };
               summaryText = `Preview ${preview.confirmation_id} ready (total ₹${preview.cart.pricing.total})`;
               params.onEvent?.({ type: 'preview_ready', preview });
               break;
@@ -497,7 +604,7 @@ export async function runGenieAgent(params: RunGenieAgentParams): Promise<AgentR
     preview: latestPreview,
     order: latestOrder,
     metrics: {
-      model: candidateModels[Math.min(activeModelIdx, candidateModels.length - 1)],
+      model: slots[activeSlotIdx]?.model ?? primaryModel,
       tool_calls: totalToolCalls,
       latency_ms: Date.now() - startMs,
       prompt_tokens: totalPromptTokens,
