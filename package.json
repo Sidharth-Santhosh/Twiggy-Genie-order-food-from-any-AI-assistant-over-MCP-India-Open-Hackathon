@@ -15,7 +15,8 @@
     "db:migrate": "tsx scripts/import-dataset/migrate.ts",
     "db:import": "tsx scripts/import-dataset/import.ts",
     "test": "tsx --test tests/commerce-safety.test.ts tests/mcp-e2e.test.ts tests/adversarial-api.test.ts tests/agent-mock.test.ts",
-    "eval": "tsx scripts/evaluation/run-eval.ts"
+    "eval": "tsx scripts/evaluation/run-eval.ts",
+    "verify:live": "tsx scripts/verify-live.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
