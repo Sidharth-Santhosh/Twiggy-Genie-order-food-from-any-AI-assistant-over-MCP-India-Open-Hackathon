@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ShieldCheck, Sparkles } from 'lucide-react';
+import { TwiggyLogo } from '../components/TwiggyLogo';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
 import { isGoogleAuthConfigured, supabase } from '../lib/supabase';
@@ -152,15 +153,18 @@ export function AuthPage() {
         </div>
 
         <div className="rounded-3xl border border-[#DDE8E0] bg-white p-6 text-[#152218] shadow-lg dark:border-[#233A2B] dark:bg-[#122017] dark:text-[#ECF5EE] sm:p-8 lg:col-span-7">
-          <div className="mb-5">
-            <h2 className="font-display text-2xl font-bold text-[#152218] dark:text-[#ECF5EE]">
-              {mode === 'login' ? 'Welcome Back 👋' : 'Create Account'}
-            </h2>
-            <p className="mt-1 text-xs text-[#55685B] dark:text-[#9BB5A4]">
-              {mode === 'login'
-                ? 'Sign in to your Twiggy Genie account'
-                : 'Create an account to start safe MCP food ordering'}
-            </p>
+          <div className="mb-5 flex items-center gap-3">
+            <TwiggyLogo size={40} />
+            <div>
+              <h2 className="font-display text-2xl font-bold text-[#152218] dark:text-[#ECF5EE]">
+                {mode === 'login' ? 'Welcome Back 👋' : 'Create Account'}
+              </h2>
+              <p className="mt-0.5 text-xs text-[#55685B] dark:text-[#9BB5A4]">
+                {mode === 'login'
+                  ? 'Sign in to your Twiggy Genie account'
+                  : 'Create an account to start safe MCP food ordering'}
+              </p>
+            </div>
           </div>
 
           <div className="flex rounded-full bg-[#EEF6F0] dark:bg-[#0E1A12] p-1">

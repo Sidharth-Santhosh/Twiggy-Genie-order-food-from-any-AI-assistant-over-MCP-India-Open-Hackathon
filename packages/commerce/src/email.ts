@@ -108,9 +108,16 @@ export function buildWelcomeEmail(
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#FFFFFF;border:1px solid #DDE8E0;border-radius:20px;overflow:hidden;">
     <tr>
       <td style="background:linear-gradient(135deg,#1B5E34,#1E6F3D);padding:28px 32px;color:#FFFFFF;">
-        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#BCE5C9;margin-bottom:8px;">
-          TWIGGY GENIE • AI FOOD COMMERCE OVER MCP
-        </div>
+        <table role="presentation" cellspacing="0" cellpadding="0" style="margin-bottom:12px;">
+          <tr>
+            <td style="vertical-align:middle;padding-right:10px;">
+              <img src="${safeAppUrl}/logo.png" alt="Twiggy Genie" width="38" height="38" style="display:block;border-radius:9px;border:1px solid rgba(255,255,255,0.25);" />
+            </td>
+            <td style="vertical-align:middle;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#BCE5C9;">
+              TWIGGY GENIE • AI FOOD COMMERCE OVER MCP
+            </td>
+          </tr>
+        </table>
         <h1 style="margin:0;font-size:24px;line-height:1.25;font-weight:800;color:#FFFFFF;">
           Welcome aboard, ${safeFirst}!
         </h1>

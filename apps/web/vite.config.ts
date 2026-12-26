@@ -1,9 +1,26 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { FAVICON_PNG_BASE64, LOGO_PNG_BASE64 } from './src/assets/brandPngBase64';
+
+function brandPngAssetsPlugin() {
+  const writeAssets = (outDir: string) => {
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, 'logo.png'), Buffer.from(LOGO_PNG_BASE64, 'base64'));
+    fs.writeFileSync(path.join(outDir, 'favicon.png'), Buffer.from(FAVICON_PNG_BASE64, 'base64'));
+  };
+  return {
+    name: 'twiggy-brand-png-assets',
+    closeBundle() {
+      writeAssets(path.resolve(__dirname, 'dist'));
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), brandPngAssetsPlugin()],
   build: {
     rollupOptions: {
       output: {
