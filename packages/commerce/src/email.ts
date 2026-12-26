@@ -111,7 +111,7 @@ export function buildWelcomeEmail(
         <table role="presentation" cellspacing="0" cellpadding="0" style="margin-bottom:12px;">
           <tr>
             <td style="vertical-align:middle;padding-right:10px;">
-              <img src="${safeAppUrl}/logo.png" alt="Twiggy Genie" width="38" height="38" style="display:block;border-radius:9px;border:1px solid rgba(255,255,255,0.25);" />
+              <img src="${safeAppUrl}/logo.png?v=4" alt="Twiggy Genie" width="64" height="38" style="display:block;border-radius:9px;border:1px solid rgba(255,255,255,0.25);" />
             </td>
             <td style="vertical-align:middle;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#BCE5C9;">
               TWIGGY GENIE • AI FOOD COMMERCE OVER MCP

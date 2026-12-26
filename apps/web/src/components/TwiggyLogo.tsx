@@ -5,14 +5,15 @@ export function TwiggyLogo({
   size?: number;
   inverted?: boolean;
 }) {
+  const width = Math.round(size * (5 / 3));
   return (
     <img
-      src="/logo.png"
+      src="/logo.png?v=4"
       alt="Twiggy Genie Logo"
-      width={size}
+      width={width}
       height={size}
-      style={{ width: size, height: size }}
-      className={`shrink-0 rounded-[22%] object-cover select-none ${
+      style={{ width, height: size }}
+      className={`shrink-0 rounded-xl object-contain select-none ${
         inverted ? 'ring-1 ring-white/35 shadow-sm' : ''
       }`}
     />

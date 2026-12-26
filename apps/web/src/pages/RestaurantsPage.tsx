@@ -227,7 +227,7 @@ export function RestaurantsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div className="w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold text-[#152218] dark:text-[#ECF5EE]">
@@ -405,7 +405,7 @@ export function RestaurantsPage() {
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1E6F3D] dark:border-[#4ADE80] border-t-transparent" />
         </div>
       ) : (
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {restaurants.map((r) => (
             <button
               key={r.id}

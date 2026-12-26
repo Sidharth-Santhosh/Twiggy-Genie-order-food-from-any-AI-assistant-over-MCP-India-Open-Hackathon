@@ -35,7 +35,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#DDE8E0] bg-white/95 text-[#152218] backdrop-blur-md dark:border-[#233A2B] dark:bg-[#101D14]/95 dark:text-[#ECF5EE] transition-colors duration-200">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
+      <div className="flex w-full items-center justify-between px-4 py-3 sm:px-6 lg:px-10 xl:px-12">
         <Link to="/" className="group flex items-center gap-3">
           <TwiggyLogo size={36} />
           <div>

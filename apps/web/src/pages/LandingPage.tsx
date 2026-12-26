@@ -161,7 +161,7 @@ export function LandingPage() {
   return (
     <div className="min-h-screen bg-[#F2F7F3] text-[#152218] dark:bg-[#0B150E] dark:text-[#ECF5EE] transition-colors duration-200">
       {/* BOTANICAL BENTO HERO */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-8 pb-10">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 pt-8 pb-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Left: Clean Botanical Editorial + Search Pill */}
           <motion.div
@@ -325,7 +325,7 @@ export function LandingPage() {
       </section>
 
       {/* HORIZONTAL SCROLL STRIP 1: CURATED CRAVINGS */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-4">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-[#152218] dark:text-[#ECF5EE]">
@@ -389,7 +389,7 @@ export function LandingPage() {
       </section>
 
       {/* HORIZONTAL SCROLL STRIP 2: FEATURED OPEN KITCHENS FROM DATASET */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-8">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-[#152218] dark:text-[#ECF5EE]">
@@ -484,7 +484,7 @@ export function LandingPage() {
       </section>
 
       {/* INTERACTIVE 3-SCENARIO MCP PROTOCOL EXPLORER */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-8">
         <div className="bg-white dark:bg-[#122017] rounded-[28px] border border-[#DDE8E0] dark:border-[#233A2B] p-6 sm:p-10 shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
             <div>
@@ -572,7 +572,7 @@ export function LandingPage() {
       </section>
 
       {/* 6 ARCHITECTURE & SAFETY CARDS */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-4 pb-16">
+      <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 pt-4 pb-16">
         <div className="mb-6">
           <h2 className="text-xl sm:text-2xl font-bold text-[#152218] dark:text-[#ECF5EE]">
             Built for Verifiable Agentic Safety

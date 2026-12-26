@@ -917,7 +917,7 @@ export function WorkspacePage() {
   };
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:h-[calc(100vh-76px)] lg:grid-cols-12">
+    <div className="grid w-full gap-6 px-4 py-6 sm:px-6 lg:px-10 xl:px-12 lg:h-[calc(100vh-76px)] lg:grid-cols-12">
       {/* LEFT PANEL: Conversation + Tool Execution Timeline */}
       <section className="flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs dark:border-[#233A2B] dark:bg-[#122017] lg:col-span-7">
         {/* Workspace Header */}

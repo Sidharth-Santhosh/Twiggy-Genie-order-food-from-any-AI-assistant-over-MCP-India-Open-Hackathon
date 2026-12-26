@@ -117,7 +117,7 @@ export function AuthPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-72px)] max-w-5xl items-center px-4 py-12 sm:px-6">
+    <div className="flex min-h-[calc(100vh-72px)] w-full items-center px-4 py-12 sm:px-6 lg:px-10 xl:px-12">
       <div className="grid w-full gap-8 lg:grid-cols-12">
         <div className="flex flex-col justify-center lg:col-span-5">
           <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#E7F3EA] dark:bg-[#183824] px-3 py-1 text-xs font-semibold text-[#1E6F3D] dark:text-[#6EE79D]">
