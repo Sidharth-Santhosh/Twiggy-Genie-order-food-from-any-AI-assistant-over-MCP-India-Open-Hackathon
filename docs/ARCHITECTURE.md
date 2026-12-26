@@ -112,3 +112,15 @@ Authenticated via `Authorization: Bearer <token>` on every HTTP request:
 6. `place_order` — Consumes `confirmation_id` atomically and creates order.
 7. `track_order` — Evaluates deterministic simulator status + ETA remaining + status timeline.
 8. `cancel_order` — Cancels user-owned order if still in `PLACED` or `ACCEPTED`.
+
+---
+
+## 7. Trade-Offs & Design Decisions
+
+| Decision | Chosen Approach | Alternative Considered | Why / Trade-Off |
+| --- | --- | --- | --- |
+| **Order Safety & Confirmation** | Server-side SHA-256 `cart_hash` + single-use 5-min `confirmation_id` in PostgreSQL | Prompt-only confirmation instructions | Prompt instructions can be bypassed by vendor prompt injections; storing confirmation state transactionally guarantees zero unconfirmed or tampered orders at the cost of one extra DB round-trip. |
+| **Database Portability** | Single `DatabaseClient` wrapper supporting both PostgreSQL (`pg` / Supabase) and zero-config `@electric-sql/pglite` | Requiring live Docker/external Postgres for tests | Tests run deterministically in seconds in CI/local environments using PGlite while production runs on Supabase PostgreSQL with identical SQL queries. |
+| **Agent Context & Rate-Limit Resilience** | Lean `get_menu` payloads, automatic `413` history compaction, and multi-key + model rotation (`openai/gpt-oss-120b` → `openai/gpt-oss-20b` → `qwen/qwen3.8-27b`) | Single API key + full raw menu JSON | Prevents Groq free-tier TPM/RPD exhaustion from breaking multi-turn tool calls, while accepting slightly trimmed older turn details after compaction. |
+| **Order Fulfillment Tracking** | Deterministic time-elapsed simulator + SSE stream | Real-world restaurant POS / courier webhooks | Enables end-to-end live tracking, ETA countdowns, and cancellation testing in demos without external courier dependencies. |
+| **Frontend Tab Performance** | User-scoped in-memory + `sessionStorage` SWR cache + idle route chunk preloading | Fetching fresh on every route transition | Eliminates tab-switch lag while strictly clearing/isolating caches on login, logout, and safety preference updates (`clearAllUserCaches` / `clearSafetyDependentCaches`). |

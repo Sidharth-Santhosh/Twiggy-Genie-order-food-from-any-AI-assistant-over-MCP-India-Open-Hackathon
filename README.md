@@ -67,7 +67,7 @@ twiggy-genie/
     import-dataset/ # Reproducible migrations & dataset import
     evaluation/     # Automated end-to-end evaluation over intents.json
   tests/            # Commerce, safety, MCP E2E, adversarial & agent tests
-  docs/             # ARCHITECTURE.md, API.md, MCP.md, SECURITY.md
+  docs/             # ARCHITECTURE.md (also at /ARCHITECTURE.md), API.md, MCP.md, SECURITY.md
   data/twiggy_genie_v1/
 ```
 
@@ -155,15 +155,15 @@ See [docs/MCP.md](docs/MCP.md) for all 8 tool schemas and MCP Inspector steps.
 
 ## Testing & Evaluation
 
-### Run Automated Test Suite (13 tests across 4 suites)
+### Run Automated Test Suite (15 tests across 4 suites)
 ```bash
 npm test
 ```
 Verified test results (run on local PGlite PostgreSQL):
-- `tests/commerce-safety.test.ts`: **7/7 passing** (120 restaurants & 3,000 dishes import, auth + logout revocation, `veg`/`jain`/`eggetarian` + allergen blocks, closed restaurants + prompt injection sanitization, confirmation ID expiry/replay/ownership & `> ₹2,000` safeguard, Supabase Google OAuth user verification, automated welcome email system).
+- `tests/commerce-safety.test.ts`: **8/8 passing** (120 restaurants & 3,000 dishes import, auth + logout revocation, `veg`/`jain`/`eggetarian` + allergen blocks, closed restaurants + prompt injection sanitization, confirmation ID expiry/replay/ownership & `> ₹2,000` safeguard, Supabase Google OAuth user verification, automated welcome email system, signup password policy validation).
 - `tests/mcp-e2e.test.ts`: **2/2 passing** (401 unauthenticated rejection + full 8-tool ordering flow using the official `@modelcontextprotocol/sdk` `StreamableHTTPClientTransport`).
 - `tests/adversarial-api.test.ts`: **3/3 passing** (SQL injection & Zod validation, budget caps & cross-user REST isolation, honest `503` when `GROQ_API_KEY` is unset).
-- `tests/agent-mock.test.ts`: **1/1 passing** (multi-step tool loop, allergen block recovery, confirmation gating).
+- `tests/agent-mock.test.ts`: **2/2 passing** (multi-step tool loop, allergen block recovery, confirmation gating, 429 rate-limit model rotation & retry recovery).
 
 ### Run Live End-to-End Intent Evaluation (`intents.json`)
 Requires `GROQ_API_KEY` in `.env`. Evaluates at least 25 of the 40 sample intents (or `--limit=40` for all 40) and writes `docs/EVALUATION_REPORT.md`:
@@ -197,3 +197,41 @@ Full per-intent log is saved in [docs/EVALUATION_REPORT.md](docs/EVALUATION_REPO
 - **Database:** Create a Supabase PostgreSQL project and copy the connection string into `DATABASE_URL`. Run `npm run db:import` once against it.
 - **Backend + MCP (`render.yaml`):** Deploy `twiggy-genie-api` (serves REST + Agent + `/mcp` + `/api/eval/token`) and optionally `twiggy-genie-mcp` on Render.
 - **Frontend (`apps/web/vercel.json`):** Deploy `apps/web` to Vercel with `VITE_API_URL` pointing to your Render API URL.
+
+---
+
+## Test Logins & Judge Access
+
+No hardcoded shared credentials are needed — every judge or reviewer gets an isolated user session automatically:
+- **1-Click Web Demo:** Open https://twiggy-genie-lemon-three.vercel.app/auth (or click **Sign In**) and press **Start Instant Demo** to provision an isolated user (`diet: veg`, `allergens: ["peanut"]`, `city: Bengaluru`, `budget: ₹300`) via `POST /api/eval/token`.
+- **Custom Email Signup:** Switch to **Create Account** on `/auth` (password policy: minimum 6 characters, 1 uppercase letter, 1 number, 1 special character) or use **Continue with Google** via Supabase Auth.
+- **Programmatic MCP / API Token (`POST /api/eval/token`):** Issue an isolated per-judge Bearer JWT with custom diet/allergens/city/budget:
+  ```bash
+  curl -X POST https://twiggy-genie-order-food-from-any-ai-oou2.onrender.com/api/eval/token \
+    -H "Content-Type: application/json" \
+    -d '{"diet":"jain","allergens":["peanut","dairy"],"city":"Mumbai","budget":400}'
+  ```
+
+---
+
+## Feature Status
+
+| Feature Area | Status | Notes |
+| --- | --- | --- |
+| Auth, JWT Revocation & Google OAuth | Complete (Live) | Email/password signup + complexity rules, server-side `auth_tokens` revocation, Supabase Google OAuth sync. |
+| Commerce API & 3,000-Dish Catalog | Complete (Live) | City/cuisine/rating/ETA/open filters, Haversine ETA math, single-restaurant cart rules, GST & delivery fees. |
+| Deterministic Safety Engine | Complete (Live) | Strict diet (`veg`/`jain`/`eggetarian`/`nonveg`), allergen blocking + uncertain dish detection, injection sanitization. |
+| Confirmation Flow & High-Value Gate | Complete (Live) | SHA-256 `cart_hash`, single-use `confirmation_id` with 5-min TTL, transactional `place_order`, `> ₹2,000` gate. |
+| Remote MCP Server (`/mcp`) | Complete (Live) | 8 Zod-typed MCP tools over Streamable HTTP with Bearer auth; verified via official `@modelcontextprotocol/sdk`. |
+| Genie AI Web Workspace | Complete (Live) | Streaming SSE chat, live tool trace cards, quick menu modal, voice input, dark/light theme, SWR tab caching. |
+| Welcome Email Automation | Complete (Live) | Personalized welcome email on first signup/Google OAuth via Gmail SMTP (`email_logs` fallback when unconfigured). |
+| Delivery Courier Tracking | Simulated | Time-elapsed deterministic state machine (`PLACED` → `ACCEPTED` → `PREPARING` → `OUT_FOR_DELIVERY` → `DELIVERED`) with live SSE updates. |
+
+---
+
+## AI Usage Log
+
+| Stage | AI Tool / Model | How It Was Used |
+| --- | --- | --- |
+| Development & Architecture | Antigravity AI Coding Assistant | Monorepo scaffolding, TypeScript refactoring, security/MCP test generation, UI iteration, and Vercel deployment wiring; all safety logic, database queries, and tests reviewed and verified locally. |
+| Runtime Ordering Agent | Groq (`openai/gpt-oss-120b` primary, `openai/gpt-oss-20b` & `qwen/qwen3.8-27b` fallback) | Natural-language intent parsing and tool-calling orchestration over the 8 MCP tools with multi-key failover (`GROQ_API_KEYS`) and automatic `413` context compaction. Deterministic safety, pricing, and confirmation checks never rely on the LLM. |
