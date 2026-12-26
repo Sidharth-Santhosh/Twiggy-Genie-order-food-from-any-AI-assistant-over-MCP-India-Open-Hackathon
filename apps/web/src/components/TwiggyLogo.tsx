@@ -6,8 +6,8 @@ export function TwiggyLogo({
   inverted?: boolean;
 }) {
   const fillBg = inverted ? '#FFFFFF' : '#1E6F3D';
-  const fillFg = inverted ? '#1E6F3D' : '#FFFFFF';
-  const sparkAccent = inverted ? '#2F9353' : '#B7E89E';
+  const fillFg = inverted ? '#1E6F3D' : '#F2F7F3';
+  const ringStroke = inverted ? 'rgba(30, 111, 61, 0.18)' : 'rgba(255, 255, 255, 0.16)';
 
   return (
     <svg
@@ -18,32 +18,21 @@ export function TwiggyLogo({
       xmlns="http://www.w3.org/2000/svg"
       aria-label="Twiggy Genie Logo"
     >
-      {/* Rounded botanical shield badge */}
-      <rect x="2" y="2" width="36" height="36" rx="12" fill={fillBg} />
-      {/* Minimal culinary bowl silhouette */}
+      {/* Rounded botanical squircle badge */}
+      <rect x="2" y="2" width="36" height="36" rx="10.5" fill={fillBg} />
+      <rect
+        x="3.4"
+        y="3.4"
+        width="33.2"
+        height="33.2"
+        rx="9.2"
+        stroke={ringStroke}
+        strokeWidth="0.9"
+      />
+      {/* Culinary bowl seamlessly forming a conversational speech-bubble tail */}
       <path
-        d="M9.5 21.5C9.5 27.2 14.2 31 20 31C25.8 31 30.5 27.2 30.5 21.5H9.5Z"
+        d="M 9.5 15.5 C 9.5 14.8 10 14.4 10.7 14.4 H 29.3 C 30 14.4 30.5 14.8 30.5 15.5 C 30.5 19.3 29.2 21.8 27.5 23.1 L 29.8 26.8 L 25 24.8 L 24.3 25.7 Q 24 26.1 23.4 26.1 H 16.6 Q 16 26.1 15.7 25.6 C 12 24.3 9.5 20.6 9.5 15.5 Z"
         fill={fillFg}
-      />
-      <rect x="14.5" y="31.5" width="11" height="2.2" rx="1.1" fill={fillFg} />
-      {/* Conversational aroma spark lines above the bowl */}
-      <path
-        d="M15 17C14.3 15.2 16 13.6 15.2 11.8"
-        stroke={sparkAccent}
-        strokeWidth="2.1"
-        strokeLinecap="round"
-      />
-      <path
-        d="M20 16.5C19.3 14.4 21 12.6 20.2 10.5"
-        stroke={fillFg}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M25 17C24.3 15.2 26 13.6 25.2 11.8"
-        stroke={sparkAccent}
-        strokeWidth="2.1"
-        strokeLinecap="round"
       />
     </svg>
   );

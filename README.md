@@ -1,5 +1,9 @@
 # TWIGGY GENIE — Intelligent Food Commerce Agent over MCP
 
+<p align="center">
+  <img src="docs/assets/twiggy-genie-logo.png" alt="Twiggy Genie Brand Mark" width="120" />
+</p>
+
 > **"One conversation. Every craving. Safely delivered."**
 
 Twiggy Genie is an agentic AI food-commerce platform built around the **Model Context Protocol (MCP)**. It unifies a deterministic commerce engine, an authenticated Remote MCP Server (Streamable HTTP), and the Genie AI Web Application over a single PostgreSQL truth layer so both external AI assistants (Claude Desktop, Cursor, MCP Inspector) and Twiggy's own web agent share identical business logic, safety enforcement, and user isolation.
