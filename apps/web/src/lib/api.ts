@@ -130,6 +130,20 @@ export const api = {
     }>('/api/preferences');
   },
 
+  getEmailLogs() {
+    return apiFetch<{
+      emails: Array<{
+        id: string;
+        recipient_email: string;
+        template: string;
+        subject: string;
+        provider: string;
+        status: 'sent' | 'logged' | 'failed';
+        created_at: string;
+      }>;
+    }>('/api/profile/emails');
+  },
+
   createEvalToken(body: { diet: DietType; allergens: string[]; city: string; budget?: number }) {
     return apiFetch<{ token: string; user_id: string; expires_at: string; profile: UserProfile }>(
       '/api/eval/token',

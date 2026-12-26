@@ -155,12 +155,12 @@ See [docs/MCP.md](docs/MCP.md) for all 8 tool schemas and MCP Inspector steps.
 
 ## Testing & Evaluation
 
-### Run Automated Test Suite (12 tests across 4 suites)
+### Run Automated Test Suite (13 tests across 4 suites)
 ```bash
 npm test
 ```
 Verified test results (run on local PGlite PostgreSQL):
-- `tests/commerce-safety.test.ts`: **6/6 passing** (120 restaurants & 3,000 dishes import, auth + logout revocation, `veg`/`jain`/`eggetarian` + allergen blocks, closed restaurants + prompt injection sanitization, confirmation ID expiry/replay/ownership & `> ₹2,000` safeguard, Supabase Google OAuth user verification).
+- `tests/commerce-safety.test.ts`: **7/7 passing** (120 restaurants & 3,000 dishes import, auth + logout revocation, `veg`/`jain`/`eggetarian` + allergen blocks, closed restaurants + prompt injection sanitization, confirmation ID expiry/replay/ownership & `> ₹2,000` safeguard, Supabase Google OAuth user verification, automated welcome email system).
 - `tests/mcp-e2e.test.ts`: **2/2 passing** (401 unauthenticated rejection + full 8-tool ordering flow using the official `@modelcontextprotocol/sdk` `StreamableHTTPClientTransport`).
 - `tests/adversarial-api.test.ts`: **3/3 passing** (SQL injection & Zod validation, budget caps & cross-user REST isolation, honest `503` when `GROQ_API_KEY` is unset).
 - `tests/agent-mock.test.ts`: **1/1 passing** (multi-step tool loop, allergen block recovery, confirmation gating).

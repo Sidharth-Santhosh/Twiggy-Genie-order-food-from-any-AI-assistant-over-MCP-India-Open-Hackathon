@@ -5,16 +5,19 @@ import { createDatabase, importDataset, type DatabaseClient } from '@twiggy/data
 import {
   addToCart,
   authenticateBearerToken,
+  buildWelcomeEmail,
   cancelOrder,
   CommerceError,
   createEvalUserAndToken,
   getMenu,
+  listUserEmailLogs,
   loginUser,
   loginWithSupabaseToken,
   logoutToken,
   placeOrder,
   previewOrder,
   searchRestaurants,
+  sendWelcomeEmail,
   signupUser,
   trackOrder,
   updateUserProfile,
@@ -296,6 +299,103 @@ describe('Twiggy Commerce & Safety Engine', () => {
       (err: unknown) => err instanceof CommerceError && err.code === 'INVALID_SUPABASE_TOKEN'
     );
 
+    if (prevUrl) process.env.SUPABASE_URL = prevUrl;
+    else delete process.env.SUPABASE_URL;
+  });
+
+  it('automatically builds, dispatches, and logs personalized welcome emails on account creation', async () => {
+    const prevResend = process.env.RESEND_API_KEY;
+    const prevUrl = process.env.SUPABASE_URL;
+    delete process.env.RESEND_API_KEY;
+
+    // 1. Local / dev signup records personalized welcome email in email_logs
+    const created = await signupUser(
+      db,
+      {
+        email: 'welcome.diner@example.com',
+        password: 'Password123!',
+        name: 'Meera <Chef>',
+        city: 'Mumbai',
+        diet: 'jain',
+        allergens: ['peanut', 'soy'],
+        default_budget: 450,
+      },
+      { waitForEmail: true }
+    );
+    assert.equal(created.welcome_email_queued, true);
+
+    const previewTemplate = buildWelcomeEmail(created.user, { signupMethod: 'email' });
+    assert.ok(previewTemplate.subject.includes('Meera'));
+    assert.ok(previewTemplate.html.includes('Meera &lt;Chef&gt;'));
+    assert.ok(previewTemplate.html.includes('Mumbai'));
+    assert.ok(previewTemplate.html.includes('Jain'));
+    assert.ok(previewTemplate.html.includes('peanut, soy'));
+    assert.ok(previewTemplate.html.includes('₹450'));
+
+    const logsAfterSignup = await listUserEmailLogs(db, created.user.id);
+    assert.equal(logsAfterSignup.length, 1);
+    assert.equal(logsAfterSignup[0].template, 'welcome');
+    assert.equal(logsAfterSignup[0].status, 'logged');
+
+    // Idempotent: second trigger must not duplicate welcome email
+    await sendWelcomeEmail(db, created.user, { signupMethod: 'email' });
+    const logsAfterRetry = await listUserEmailLogs(db, created.user.id);
+    assert.equal(logsAfterRetry.length, 1);
+
+    // 2. Resend HTTPS API transport triggers on first Google OAuth signup, not returning login
+    process.env.SUPABASE_URL = 'https://example.supabase.co';
+    process.env.RESEND_API_KEY = 're_test_123456';
+
+    const sentRequests: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const fakeSupabaseFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          id: 'sb-welcome-1',
+          email: 'oauth.welcome@example.com',
+          user_metadata: { full_name: 'Rohan Iyer' },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      )) as unknown as typeof fetch;
+
+    const fakeResendFetch = (async (url: string, init?: RequestInit) => {
+      sentRequests.push({
+        url,
+        body: JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>,
+      });
+      return new Response(JSON.stringify({ id: 'resend_msg_999' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as unknown as typeof fetch;
+
+    const firstOAuth = await loginWithSupabaseToken(
+      db,
+      { access_token: 'valid-supabase-jwt-welcome' },
+      { fetcher: fakeSupabaseFetch, waitForEmail: true, emailFetcher: fakeResendFetch }
+    );
+    assert.equal(firstOAuth.is_new_user, true);
+    assert.equal(firstOAuth.welcome_email_queued, true);
+    assert.equal(sentRequests.length, 1);
+    assert.equal(sentRequests[0].url, 'https://api.resend.com/emails');
+
+    const oauthLogs = await listUserEmailLogs(db, firstOAuth.user.id);
+    assert.equal(oauthLogs.length, 1);
+    assert.equal(oauthLogs[0].status, 'sent');
+    assert.equal(oauthLogs[0].provider, 'resend');
+    assert.equal(oauthLogs[0].provider_message_id, 'resend_msg_999');
+
+    // Returning Google OAuth login must NOT send a duplicate welcome email
+    const secondOAuth = await loginWithSupabaseToken(
+      db,
+      { access_token: 'valid-supabase-jwt-welcome' },
+      { fetcher: fakeSupabaseFetch, waitForEmail: true, emailFetcher: fakeResendFetch }
+    );
+    assert.equal(secondOAuth.is_new_user, false);
+    assert.equal(secondOAuth.welcome_email_queued, false);
+    assert.equal(sentRequests.length, 1);
+
+    if (prevResend) process.env.RESEND_API_KEY = prevResend;
+    else delete process.env.RESEND_API_KEY;
     if (prevUrl) process.env.SUPABASE_URL = prevUrl;
     else delete process.env.SUPABASE_URL;
   });

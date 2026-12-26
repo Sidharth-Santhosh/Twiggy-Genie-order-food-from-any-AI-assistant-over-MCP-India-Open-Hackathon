@@ -5,6 +5,7 @@ import {
   Copy,
   History,
   KeyRound,
+  MailCheck,
   PackageCheck,
   Save,
   ShieldCheck,
@@ -37,6 +38,17 @@ export function ProfilePage() {
     favorite_restaurants: Array<{ restaurant_id: string; name: string; order_count: number }>;
     frequent_dishes: Array<{ dish_id: string; name: string; restaurant_id: string; count: number }>;
   } | null>(null);
+  const [emailLogs, setEmailLogs] = useState<
+    Array<{
+      id: string;
+      recipient_email: string;
+      template: string;
+      subject: string;
+      provider: string;
+      status: 'sent' | 'logged' | 'failed';
+      created_at: string;
+    }>
+  >([]);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -48,6 +60,7 @@ export function ProfilePage() {
       setAllergens(user.allergens);
       setBudget(user.default_budget ? String(user.default_budget) : '');
       api.getPreferences().then(setPrefs).catch(() => {});
+      api.getEmailLogs().then((r) => setEmailLogs(r.emails)).catch(() => {});
       api.listOrders().then((r) => setOrders(r.orders)).catch(() => {});
     }
   }, [user]);
@@ -319,6 +332,53 @@ export function ProfilePage() {
             ) : (
               <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-[#233A2B] dark:text-[#9BB5A4]">
                 Your favorite spots will appear here after your first order.
+              </div>
+            )}
+          </div>
+
+          {/* Automated Account Emails */}
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-[#233A2B] dark:bg-[#122017]">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#152218] dark:text-[#ECF5EE]">
+              <MailCheck className="h-4 w-4 text-[#1E6F3D] dark:text-[#6EE79D]" />
+              Account Welcome Emails
+            </div>
+            <p className="mt-1 text-xs text-slate-500 dark:text-[#9BB5A4]">
+              Automated onboarding emails sent to <span className="font-mono">{user?.email}</span>{' '}
+              with your safety & delivery setup.
+            </p>
+
+            {emailLogs.length > 0 ? (
+              <div className="mt-4 space-y-2">
+                {emailLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border border-slate-200 bg-[#F2F7F3] px-3.5 py-2.5 text-xs dark:border-[#233A2B] dark:bg-[#0E1A12]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#152218] dark:text-[#ECF5EE] line-clamp-1">
+                        {log.subject}
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                          log.status === 'sent'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            : log.status === 'logged'
+                              ? 'bg-slate-200 text-slate-700 dark:bg-[#183824] dark:text-[#9BB5A4]'
+                              : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+                        }`}
+                      >
+                        {log.status} ({log.provider})
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-[#7A9684]">
+                      To: {log.recipient_email} • {new Date(log.created_at).toLocaleString()}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-[#233A2B] dark:text-[#9BB5A4]">
+                Welcome emails are triggered automatically on new account registration.
               </div>
             )}
           </div>

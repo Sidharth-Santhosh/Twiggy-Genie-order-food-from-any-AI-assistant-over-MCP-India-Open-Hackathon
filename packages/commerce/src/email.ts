@@ -1,0 +1,326 @@
+import crypto from 'node:crypto';
+import type { DatabaseClient } from '@twiggy/database';
+import type { UserProfile } from '@twiggy/shared';
+
+export interface EmailLogRecord {
+  id: string;
+  user_id: string;
+  recipient_email: string;
+  template: string;
+  subject: string;
+  provider: string;
+  status: 'sent' | 'logged' | 'failed';
+  provider_message_id: string | null;
+  error_message: string | null;
+  created_at: string;
+}
+
+export interface SendWelcomeEmailOptions {
+  signupMethod?: 'email' | 'google';
+  appUrl?: string;
+  fetcher?: typeof fetch;
+}
+
+const ensuredDbs = new WeakSet<object>();
+
+async function ensureEmailLogsTable(db: DatabaseClient): Promise<void> {
+  if (ensuredDbs.has(db)) return;
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS email_logs (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      recipient_email TEXT NOT NULL,
+      template TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('sent', 'logged', 'failed')),
+      provider_message_id TEXT NULL,
+      error_message TEXT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(user_id, template)
+    )
+  `);
+  ensuredDbs.add(db);
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function resolveAppUrl(override?: string): string {
+  const fromEnv =
+    override?.trim() ||
+    process.env.APP_URL?.trim() ||
+    process.env.CORS_ORIGIN?.split(',')[0]?.trim() ||
+    'https://twiggy-genie-lemon-three.vercel.app';
+  return fromEnv.replace(/\/$/, '');
+}
+
+const DIET_DISPLAY: Record<UserProfile['diet'], string> = {
+  veg: 'Vegetarian',
+  jain: 'Jain',
+  eggetarian: 'Eggetarian',
+  nonveg: 'Non-Vegetarian',
+};
+
+export function buildWelcomeEmail(
+  user: UserProfile,
+  options?: { signupMethod?: 'email' | 'google'; appUrl?: string }
+): { subject: string; html: string; text: string } {
+  const appUrl = resolveAppUrl(options?.appUrl);
+  const workspaceUrl = `${appUrl}/workspace`;
+  const restaurantsUrl = `${appUrl}/restaurants`;
+  const profileUrl = `${appUrl}/profile`;
+
+  const firstName = user.name.trim().split(/\s+/)[0] || 'there';
+  const safeName = escapeHtml(user.name);
+  const safeFirst = escapeHtml(firstName);
+  const safeCity = escapeHtml(user.city);
+  const safeAddress = escapeHtml(user.address);
+  const safeDiet = escapeHtml(DIET_DISPLAY[user.diet] ?? user.diet);
+  const allergenLabel =
+    user.allergens.length > 0 ? user.allergens.join(', ') : 'None declared (always verify dishes)';
+  const safeAllergens = escapeHtml(allergenLabel);
+  const budgetLabel =
+    user.default_budget !== null ? `₹${user.default_budget} default cap` : 'Flexible (no fixed cap)';
+  const safeBudget = escapeHtml(budgetLabel);
+  const signupNote =
+    options?.signupMethod === 'google'
+      ? 'Your account was activated instantly using Google Sign-In.'
+      : 'Your account is active and ready for safe AI food ordering.';
+
+  const subject = `Welcome to Twiggy Genie, ${firstName}! Your Safe Food Concierge is Ready`;
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#F2F7F3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#152218;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#FFFFFF;border:1px solid #DDE8E0;border-radius:20px;overflow:hidden;">
+    <tr>
+      <td style="background:linear-gradient(135deg,#1B5E34,#1E6F3D);padding:28px 32px;color:#FFFFFF;">
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#BCE5C9;margin-bottom:8px;">
+          TWIGGY GENIE • AI FOOD COMMERCE OVER MCP
+        </div>
+        <h1 style="margin:0;font-size:24px;line-height:1.25;font-weight:800;color:#FFFFFF;">
+          Welcome aboard, ${safeFirst}!
+        </h1>
+        <p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:#E2F4E8;">
+          One conversation. Every craving, safely delivered.
+        </p>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding:28px 32px;">
+        <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#243529;">
+          Hi ${safeName},<br /><br />
+          ${escapeHtml(signupNote)} Every restaurant search, ingredient check, rupee budget calculation, and checkout step is enforced deterministically on our server for your safety.
+        </p>
+
+        <div style="background:#F2F7F3;border:1px solid #D4E4D8;border-radius:14px;padding:18px 20px;margin:20px 0;">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#1E6F3D;margin-bottom:10px;">
+            Your Active Safety & Delivery Profile
+          </div>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="4" style="font-size:13px;color:#152218;">
+            <tr>
+              <td style="color:#55685B;width:130px;vertical-align:top;"><strong>Delivery City:</strong></td>
+              <td>${safeCity}</td>
+            </tr>
+            <tr>
+              <td style="color:#55685B;vertical-align:top;"><strong>Saved Address:</strong></td>
+              <td>${safeAddress}</td>
+            </tr>
+            <tr>
+              <td style="color:#55685B;vertical-align:top;"><strong>Dietary Guard:</strong></td>
+              <td>${safeDiet}</td>
+            </tr>
+            <tr>
+              <td style="color:#55685B;vertical-align:top;"><strong>Allergy Filter:</strong></td>
+              <td>${safeAllergens}</td>
+            </tr>
+            <tr>
+              <td style="color:#55685B;vertical-align:top;"><strong>Budget Cap:</strong></td>
+              <td>${safeBudget}</td>
+            </tr>
+          </table>
+        </div>
+
+        <h2 style="margin:22px 0 10px;font-size:15px;color:#152218;">Quick ways to start ordering:</h2>
+        <ul style="margin:0 0 22px;padding-left:20px;font-size:14px;line-height:1.65;color:#243529;">
+          <li><strong>Order Concierge:</strong> Describe what you feel like eating (for example, <em>"Spicy veg dinner under ₹300 that arrives in 30 mins"</em>).</li>
+          <li><strong>Curated Kitchens:</strong> Browse <strong>120 restaurants</strong> and <strong>3,000 dishes</strong> across 6 Indian cities at <a href="${restaurantsUrl}" style="color:#1E6F3D;font-weight:600;text-decoration:none;">Restaurants</a>.</li>
+          <li><strong>Trust-First Checkout:</strong> No order is ever placed automatically—you always review itemized prices, GST, and ETAs before confirming.</li>
+          <li><strong>Connect Any MCP Client:</strong> Use your personal bearer token from <a href="${profileUrl}" style="color:#1E6F3D;font-weight:600;text-decoration:none;">Profile & Settings</a> to order from Claude Desktop, Cursor, or MCP Inspector.</li>
+        </ul>
+
+        <div style="text-align:center;margin:26px 0 20px;">
+          <a href="${workspaceUrl}" style="display:inline-block;background:#1E6F3D;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:13px 28px;border-radius:999px;">
+            Open Order Concierge &rarr;
+          </a>
+        </div>
+
+        <p style="margin:20px 0 0;padding-top:16px;border-top:1px solid #E6EFE9;font-size:12px;line-height:1.5;color:#55685B;">
+          <strong>Safety Note:</strong> Shared-kitchen cross-contamination cannot be ruled out unless certified by the restaurant. Update your diet, allergies, or delivery address anytime on your <a href="${profileUrl}" style="color:#1E6F3D;">Profile page</a>.
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    `Welcome to Twiggy Genie, ${firstName}!`,
+    `One conversation. Every craving, safely delivered.`,
+    '',
+    signupNote,
+    '',
+    'Your Active Safety & Delivery Profile:',
+    `- Delivery City: ${user.city}`,
+    `- Saved Address: ${user.address}`,
+    `- Dietary Guard: ${DIET_DISPLAY[user.diet] ?? user.diet}`,
+    `- Allergy Filter: ${allergenLabel}`,
+    `- Budget Cap: ${budgetLabel}`,
+    '',
+    'Get Started:',
+    `- Order Concierge: ${workspaceUrl}`,
+    `- Browse 120 Kitchens: ${restaurantsUrl}`,
+    `- Manage Profile & MCP Token: ${profileUrl}`,
+    '',
+    'Safety Note: Shared-kitchen cross-contamination cannot be ruled out unless certified by the restaurant.',
+  ].join('\n');
+
+  return { subject, html, text };
+}
+
+async function deliverViaConfiguredProvider(params: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  fetcher?: typeof fetch;
+}): Promise<{ provider: string; status: 'sent' | 'logged'; messageId: string | null }> {
+  const fromAddress =
+    process.env.MAIL_FROM?.trim() || 'Twiggy Genie <onboarding@resend.dev>';
+
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  if (resendApiKey) {
+    const doFetch = params.fetcher ?? fetch;
+    const res = await doFetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [params.to],
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+      }),
+    });
+    const bodyText = await res.text();
+    if (!res.ok) {
+      throw new Error(`Resend API error (${res.status}): ${bodyText}`);
+    }
+    let messageId: string | null = null;
+    try {
+      const parsed = JSON.parse(bodyText) as { id?: string };
+      messageId = parsed.id ?? null;
+    } catch {
+      messageId = null;
+    }
+    return { provider: 'resend', status: 'sent', messageId };
+  }
+
+  // Zero-config local / test outbox fallback (never breaks signup without RESEND_API_KEY)
+  if (process.env.NODE_ENV !== 'test') {
+    console.log(`[TwiggyMail:log] Welcome email queued for ${params.to} — "${params.subject}"`);
+  }
+  return { provider: 'log', status: 'logged', messageId: null };
+}
+
+export async function sendWelcomeEmail(
+  db: DatabaseClient,
+  user: UserProfile,
+  options?: SendWelcomeEmailOptions
+): Promise<EmailLogRecord | null> {
+  if (user.is_eval_user || user.email.endsWith('@eval.twiggy.local')) {
+    return null;
+  }
+
+  await ensureEmailLogsTable(db);
+
+  const existing = await db.query<EmailLogRecord>(
+    `SELECT * FROM email_logs WHERE user_id = $1 AND template = 'welcome' LIMIT 1`,
+    [user.id]
+  );
+  if (existing.rows.length > 0 && existing.rows[0].status !== 'failed') {
+    return existing.rows[0];
+  }
+
+  const { subject, html, text } = buildWelcomeEmail(user, {
+    signupMethod: options?.signupMethod,
+    appUrl: options?.appUrl,
+  });
+
+  const logId = existing.rows[0]?.id ?? crypto.randomUUID();
+  let provider = 'log';
+  let status: 'sent' | 'logged' | 'failed' = 'logged';
+  let messageId: string | null = null;
+  let errorMessage: string | null = null;
+
+  try {
+    const delivered = await deliverViaConfiguredProvider({
+      to: user.email,
+      subject,
+      html,
+      text,
+      fetcher: options?.fetcher,
+    });
+    provider = delivered.provider;
+    status = delivered.status;
+    messageId = delivered.messageId;
+  } catch (err) {
+    status = 'failed';
+    provider = 'resend';
+    errorMessage = err instanceof Error ? err.message : String(err);
+    console.error(`[TwiggyMail:error] Welcome email failed for ${user.email}: ${errorMessage}`);
+  }
+
+  const saved = await db.query<EmailLogRecord>(
+    `INSERT INTO email_logs (id, user_id, recipient_email, template, subject, provider, status, provider_message_id, error_message)
+     VALUES ($1, $2, $3, 'welcome', $4, $5, $6, $7, $8)
+     ON CONFLICT (user_id, template) DO UPDATE
+       SET provider = EXCLUDED.provider,
+           status = EXCLUDED.status,
+           provider_message_id = EXCLUDED.provider_message_id,
+           error_message = EXCLUDED.error_message,
+           created_at = NOW()
+     RETURNING *`,
+    [logId, user.id, user.email, subject, provider, status, messageId, errorMessage]
+  );
+
+  return saved.rows[0];
+}
+
+export async function listUserEmailLogs(
+  db: DatabaseClient,
+  userId: string
+): Promise<EmailLogRecord[]> {
+  await ensureEmailLogsTable(db);
+  const res = await db.query<EmailLogRecord>(
+    `SELECT * FROM email_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20`,
+    [userId]
+  );
+  return res.rows;
+}

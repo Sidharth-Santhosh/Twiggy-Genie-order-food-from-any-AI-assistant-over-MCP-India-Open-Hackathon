@@ -21,6 +21,12 @@ services:
         value: openai/gpt-oss-120b
       - key: CORS_ORIGIN
         sync: false
+      - key: APP_URL
+        value: https://twiggy-genie-lemon-three.vercel.app
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        value: Twiggy Genie <onboarding@resend.dev>
 
   - type: web
     name: twiggy-genie-mcp

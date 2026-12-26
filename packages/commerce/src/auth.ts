@@ -10,6 +10,7 @@ import {
   type UserProfile,
 } from '@twiggy/shared';
 import { z } from 'zod';
+import { sendWelcomeEmail } from './email.js';
 import { CommerceError } from './errors.js';
 
 interface UserRow {
@@ -165,8 +166,9 @@ export const SignupSchema = z.object({
 
 export async function signupUser(
   db: DatabaseClient,
-  rawInput: z.input<typeof SignupSchema>
-): Promise<{ user: UserProfile; token: string; expires_at: string }> {
+  rawInput: z.input<typeof SignupSchema>,
+  options?: { waitForEmail?: boolean; emailFetcher?: typeof fetch }
+): Promise<{ user: UserProfile; token: string; expires_at: string; welcome_email_queued: boolean }> {
   const input = SignupSchema.parse(rawInput);
   const email = input.email.trim().toLowerCase();
 
@@ -204,7 +206,16 @@ export async function signupUser(
 
   const user = mapUserRow(inserted.rows[0]);
   const issued = await issueUserToken(db, user, 'web-signup');
-  return { user, token: issued.token, expires_at: issued.expires_at };
+  const mailPromise = sendWelcomeEmail(db, user, {
+    signupMethod: 'email',
+    fetcher: options?.emailFetcher,
+  }).catch(() => null);
+  if (options?.waitForEmail) {
+    await mailPromise;
+  } else {
+    void mailPromise;
+  }
+  return { user, token: issued.token, expires_at: issued.expires_at, welcome_email_queued: true };
 }
 
 export const LoginSchema = z.object({
@@ -250,8 +261,14 @@ interface SupabaseAuthUserResponse {
 export async function loginWithSupabaseToken(
   db: DatabaseClient,
   rawInput: z.input<typeof SupabaseLoginSchema>,
-  options?: { fetcher?: typeof fetch }
-): Promise<{ user: UserProfile; token: string; expires_at: string; is_new_user: boolean }> {
+  options?: { fetcher?: typeof fetch; waitForEmail?: boolean; emailFetcher?: typeof fetch }
+): Promise<{
+  user: UserProfile;
+  token: string;
+  expires_at: string;
+  is_new_user: boolean;
+  welcome_email_queued: boolean;
+}> {
   const input = SupabaseLoginSchema.parse(rawInput);
   const supabaseUrl = process.env.SUPABASE_URL?.trim().replace(/\/$/, '');
   const supabaseAnonKey =
@@ -323,7 +340,24 @@ export async function loginWithSupabaseToken(
   }
 
   const issued = await issueUserToken(db, user, 'google-oauth');
-  return { user, token: issued.token, expires_at: issued.expires_at, is_new_user: isNewUser };
+  if (isNewUser) {
+    const mailPromise = sendWelcomeEmail(db, user, {
+      signupMethod: 'google',
+      fetcher: options?.emailFetcher,
+    }).catch(() => null);
+    if (options?.waitForEmail) {
+      await mailPromise;
+    } else {
+      void mailPromise;
+    }
+  }
+  return {
+    user,
+    token: issued.token,
+    expires_at: issued.expires_at,
+    is_new_user: isNewUser,
+    welcome_email_queued: isNewUser,
+  };
 }
 
 export async function logoutToken(db: DatabaseClient, jti: string): Promise<void> {

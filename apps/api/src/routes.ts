@@ -10,6 +10,7 @@ import {
   createEvalUserAndToken,
   getMenu,
   getUserOrderPreferences,
+  listUserEmailLogs,
   listUserOrders,
   loginUser,
   loginWithSupabaseToken,
@@ -127,6 +128,15 @@ export function createApiRouter(db: DatabaseClient): Router {
     try {
       const user = await updateUserProfile(db, req.authUser!.id, req.body);
       res.json({ user });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/profile/emails', auth, async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const emails = await listUserEmailLogs(db, req.authUser!.id);
+      res.json({ emails });
     } catch (err) {
       next(err);
     }
