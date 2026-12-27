@@ -13,6 +13,7 @@ interface AuthContextValue {
   user: UserProfile | null;
   cart: CartView | null;
   loading: boolean;
+  exchangingOAuth: boolean;
   refreshProfile: () => Promise<void>;
   refreshCart: () => Promise<void>;
   setCartDirect: (cart: CartView | null) => void;
@@ -35,6 +36,28 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 const USER_CACHE_KEY = 'twiggy_cached_user_v1';
 const CART_CACHE_KEY = 'twiggy_cached_cart_v1';
+
+function hasOAuthCallbackInUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  const hash = window.location.hash;
+  const search = window.location.search;
+  return (
+    hash.includes('access_token=') ||
+    hash.includes('refresh_token=') ||
+    search.includes('code=')
+  );
+}
+
+let inFlightSupabaseExchange: Promise<Awaited<ReturnType<typeof api.exchangeSupabaseToken>>> | null = null;
+
+function exchangeSupabaseOnce(accessToken: string) {
+  if (!inFlightSupabaseExchange) {
+    inFlightSupabaseExchange = api.exchangeSupabaseToken(accessToken).finally(() => {
+      inFlightSupabaseExchange = null;
+    });
+  }
+  return inFlightSupabaseExchange;
+}
 
 function readCachedJson<T>(key: string): T | null {
   try {
@@ -65,6 +88,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(cachedUser);
   const [cart, setCart] = useState<CartView | null>(cachedCart);
   const [loading, setLoading] = useState(hasToken && !cachedUser);
+  const [exchangingOAuth, setExchangingOAuth] = useState(
+    !hasToken && Boolean(supabase) && hasOAuthCallbackInUrl()
+  );
 
   useEffect(() => {
     if (!loading) {
@@ -79,9 +105,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [cart, loading]);
 
   useEffect(() => {
-    if (user && getStoredToken()) {
-      prefetchAuthenticatedTabs(user);
+    if (!user || !getStoredToken()) return;
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(() => prefetchAuthenticatedTabs(user), { timeout: 600 });
+      return () => w.cancelIdleCallback?.(id);
     }
+    const timer = window.setTimeout(() => prefetchAuthenticatedTabs(user), 300);
+    return () => window.clearTimeout(timer);
   }, [user]);
 
   const refreshCart = useCallback(async () => {
@@ -135,6 +169,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
 
+    async function completeSupabaseLogin(sbAccessToken: string) {
+      setExchangingOAuth(true);
+      try {
+        const res = await exchangeSupabaseOnce(sbAccessToken);
+        if (!active) return;
+        setStoredToken(res.token);
+        setUser(res.user);
+        setLoading(false);
+        void refreshCart();
+      } finally {
+        if (active) setExchangingOAuth(false);
+      }
+    }
+
     async function initSession() {
       // Check if returning from Google OAuth via Supabase
       if (supabase) {
@@ -142,17 +190,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const { data } = await supabase.auth.getSession();
           const sbAccessToken = data.session?.access_token;
           if (sbAccessToken && !getStoredToken()) {
-            const res = await api.exchangeSupabaseToken(sbAccessToken);
-            if (!active) return;
-            setStoredToken(res.token);
-            setUser(res.user);
-            await refreshCart();
-            setLoading(false);
+            await completeSupabaseLogin(sbAccessToken);
             return;
           }
         } catch {
-          // Fall back to standard token check
+          if (active) setExchangingOAuth(false);
         }
+      }
+      if (active && !hasOAuthCallbackInUrl()) {
+        setExchangingOAuth(false);
       }
       await refreshProfile();
     }
@@ -162,11 +208,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const sub = supabase?.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session?.access_token && !getStoredToken()) {
         try {
-          const res = await api.exchangeSupabaseToken(session.access_token);
-          if (!active) return;
-          setStoredToken(res.token);
-          setUser(res.user);
-          await refreshCart();
+          await completeSupabaseLogin(session.access_token);
         } catch {
           // Handled on AuthPage
         }
@@ -185,7 +227,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const res = await api.login({ email, password });
     setStoredToken(res.token);
     setUser(res.user);
-    await refreshCart();
+    void refreshCart();
   };
 
   const signup = async (data: {
@@ -203,7 +245,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const res = await api.signup(data);
     setStoredToken(res.token);
     setUser(res.user);
-    await refreshCart();
+    void refreshCart();
   };
 
   const loginDemoUser = async () => {
@@ -217,7 +259,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     setStoredToken(res.token);
     setUser(res.profile);
-    await refreshCart();
+    void refreshCart();
   };
 
   const logout = async () => {
@@ -242,6 +284,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         cart,
         loading,
+        exchangingOAuth,
         refreshProfile,
         refreshCart,
         setCartDirect: setCart,

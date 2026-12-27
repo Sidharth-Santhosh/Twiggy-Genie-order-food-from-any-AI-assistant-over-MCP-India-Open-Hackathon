@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, Eye, EyeOff, ShieldCheck, Sparkles } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
 import { TwiggyLogo } from '../components/TwiggyLogo';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
+import { preloadRoute } from '../lib/routePreload';
 import { isGoogleAuthConfigured, supabase } from '../lib/supabase';
 import type { DietType } from '../types';
 
@@ -32,7 +33,7 @@ function evaluatePasswordRules(pw: string): PasswordRuleCheck[] {
 }
 
 export function AuthPage() {
-  const { user, login, signup, loginDemoUser } = useAuth();
+  const { user, exchangingOAuth, login, signup, loginDemoUser } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = (location.state as { from?: string } | null)?.from || '/workspace';
@@ -52,6 +53,7 @@ export function AuthPage() {
   const passwordRules = evaluatePasswordRules(password);
 
   useEffect(() => {
+    preloadRoute('/workspace');
     if (user) {
       navigate(redirectTo, { replace: true });
       return;
@@ -223,6 +225,13 @@ export function AuthPage() {
               Create Account
             </button>
           </div>
+
+          {exchangingOAuth && (
+            <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-[#C8E1CF] bg-[#EEF6F0] px-4 py-3 text-sm font-medium text-[#1E6F3D] dark:border-[#284231] dark:bg-[#183824] dark:text-[#6EE79D]">
+              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+              <span>Completing Google Sign-In and opening your concierge dashboard...</span>
+            </div>
+          )}
 
           {error && (
             <div className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200">

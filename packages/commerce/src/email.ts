@@ -293,7 +293,9 @@ async function sendViaGmailWebhook(params: {
     if (err instanceof Error && err.message.startsWith('Gmail webhook error')) {
       throw err;
     }
-    return { provider: 'gmail-https', status: 'sent', messageId: null };
+    throw new Error(
+      `Gmail webhook returned unexpected non-JSON response: ${rawText.slice(0, 160)}`
+    );
   }
 }
 

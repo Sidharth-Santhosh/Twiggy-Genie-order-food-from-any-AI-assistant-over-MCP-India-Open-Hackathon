@@ -374,7 +374,21 @@ export async function loginWithSupabaseToken(
   }
 
   const issued = await issueUserToken(db, user, 'google-oauth');
-  if (isNewUser) {
+  let shouldSendWelcome = isNewUser;
+  if (!isNewUser) {
+    // Retry welcome email automatically if an earlier signup attempt failed (e.g., blocked SMTP)
+    const existingMail = await db
+      .query<{ status: string }>(
+        `SELECT status FROM email_logs WHERE user_id = $1 AND template = 'welcome' LIMIT 1`,
+        [user.id]
+      )
+      .catch(() => ({ rows: [] as Array<{ status: string }> }));
+    if (existingMail.rows[0]?.status === 'failed') {
+      shouldSendWelcome = true;
+    }
+  }
+
+  if (shouldSendWelcome) {
     const mailPromise = sendWelcomeEmail(db, user, {
       signupMethod: 'google',
       sender: options?.emailSender,
@@ -390,7 +404,7 @@ export async function loginWithSupabaseToken(
     token: issued.token,
     expires_at: issued.expires_at,
     is_new_user: isNewUser,
-    welcome_email_queued: isNewUser,
+    welcome_email_queued: shouldSendWelcome,
   };
 }
 
