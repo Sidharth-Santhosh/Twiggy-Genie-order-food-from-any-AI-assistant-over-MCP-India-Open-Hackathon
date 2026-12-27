@@ -437,5 +437,36 @@ describe('Twiggy Commerce & Safety Engine', () => {
       { waitForEmail: true }
     );
     assert.equal(strong.user.email, 'strong.policy@example.com');
+
+    // 3. Failed welcome email retry via HTTPS Gmail webhook (port 443, Render free tier compatible)
+    await db.query(`UPDATE email_logs SET status = 'failed' WHERE user_id = $1`, [strong.user.id]);
+    const prevWebhookUrl = process.env.GMAIL_WEBHOOK_URL;
+    const prevWebhookSecret = process.env.GMAIL_WEBHOOK_SECRET;
+    process.env.GMAIL_WEBHOOK_URL = 'https://script.google.com/macros/s/fake-deploy/exec';
+    process.env.GMAIL_WEBHOOK_SECRET = 'twiggy-hook-secret';
+    let webhookCalled = 0;
+    const sentViaHttps = await sendWelcomeEmail(db, strong.user, {
+      signupMethod: 'email',
+      fetcher: async (url, init) => {
+        webhookCalled++;
+        assert.equal(String(url), 'https://script.google.com/macros/s/fake-deploy/exec');
+        const parsed = JSON.parse(String(init?.body ?? '{}')) as { to?: string; secret?: string };
+        assert.equal(parsed.to, 'strong.policy@example.com');
+        assert.equal(parsed.secret, 'twiggy-hook-secret');
+        return new Response(JSON.stringify({ ok: true, messageId: 'gmail-https-msg-1' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      },
+    });
+    assert.equal(webhookCalled, 1);
+    assert.equal(sentViaHttps?.provider, 'gmail-https');
+    assert.equal(sentViaHttps?.status, 'sent');
+    assert.equal(sentViaHttps?.provider_message_id, 'gmail-https-msg-1');
+
+    if (prevWebhookUrl) process.env.GMAIL_WEBHOOK_URL = prevWebhookUrl;
+    else delete process.env.GMAIL_WEBHOOK_URL;
+    if (prevWebhookSecret) process.env.GMAIL_WEBHOOK_SECRET = prevWebhookSecret;
+    else delete process.env.GMAIL_WEBHOOK_SECRET;
   });
 });

@@ -25,6 +25,14 @@ services:
         sync: false
       - key: APP_URL
         value: https://twiggy-genie-lemon-three.vercel.app
+      - key: GMAIL_WEBHOOK_URL
+        sync: false
+      - key: GMAIL_WEBHOOK_SECRET
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
       - key: GMAIL_USER
         sync: false
       - key: GMAIL_APP_PASSWORD

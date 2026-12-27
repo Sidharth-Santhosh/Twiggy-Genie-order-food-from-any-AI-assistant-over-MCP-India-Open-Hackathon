@@ -30,6 +30,7 @@ export interface SendWelcomeEmailOptions {
   signupMethod?: 'email' | 'google';
   appUrl?: string;
   sender?: EmailSender;
+  fetcher?: typeof fetch;
 }
 
 const ensuredDbs = new WeakSet<object>();
@@ -226,73 +227,293 @@ export function buildWelcomeEmail(
   return { subject, html, text };
 }
 
+function parseFromAddress(rawFrom: string | undefined, fallbackEmail?: string): {
+  formatted: string;
+  email: string;
+  name: string;
+} {
+  const cleaned = rawFrom?.trim().replace(/^["']|["']$/g, '');
+  if (cleaned) {
+    const match = cleaned.match(/^(.*?)\s*<([^<>]+)>$/);
+    if (match) {
+      return {
+        formatted: cleaned,
+        name: match[1].trim() || 'Twiggy Genie',
+        email: match[2].trim(),
+      };
+    }
+    if (cleaned.includes('@')) {
+      return { formatted: `Twiggy Genie <${cleaned}>`, name: 'Twiggy Genie', email: cleaned };
+    }
+  }
+  const email = fallbackEmail || 'no-reply@twiggy.local';
+  return {
+    formatted: fallbackEmail ? `Twiggy Genie <${fallbackEmail}>` : 'Twiggy Genie <no-reply@twiggy.local>',
+    name: 'Twiggy Genie',
+    email,
+  };
+}
+
+async function sendViaGmailWebhook(params: {
+  webhookUrl: string;
+  secret?: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  fetcher: typeof fetch;
+}): Promise<{ provider: string; status: 'sent'; messageId: string | null }> {
+  const res = await params.fetcher(params.webhookUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    redirect: 'follow',
+    body: JSON.stringify({
+      secret: params.secret || undefined,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    }),
+  });
+  const rawText = await res.text();
+  if (!res.ok) {
+    throw new Error(`Gmail webhook error (${res.status}): ${rawText.slice(0, 240)}`);
+  }
+  try {
+    const parsed = JSON.parse(rawText) as { ok?: boolean; error?: string; messageId?: string };
+    if (parsed.ok === false) {
+      throw new Error(`Gmail webhook error: ${parsed.error || rawText.slice(0, 200)}`);
+    }
+    return {
+      provider: 'gmail-https',
+      status: 'sent',
+      messageId: parsed.messageId ?? null,
+    };
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('Gmail webhook error')) {
+      throw err;
+    }
+    return { provider: 'gmail-https', status: 'sent', messageId: null };
+  }
+}
+
+async function sendViaBrevoApi(params: {
+  apiKey: string;
+  senderName: string;
+  senderEmail: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  fetcher: typeof fetch;
+}): Promise<{ provider: string; status: 'sent'; messageId: string | null }> {
+  const res = await params.fetcher('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': params.apiKey,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { name: params.senderName, email: params.senderEmail },
+      to: [{ email: params.to }],
+      subject: params.subject,
+      htmlContent: params.html,
+      textContent: params.text,
+    }),
+  });
+  const rawText = await res.text();
+  if (!res.ok) {
+    throw new Error(`Brevo API error (${res.status}): ${rawText.slice(0, 240)}`);
+  }
+  const parsed = rawText ? (JSON.parse(rawText) as { messageId?: string }) : {};
+  return {
+    provider: 'brevo',
+    status: 'sent',
+    messageId: parsed.messageId ?? null,
+  };
+}
+
+async function sendViaResendApi(params: {
+  apiKey: string;
+  from: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  fetcher: typeof fetch;
+}): Promise<{ provider: string; status: 'sent'; messageId: string | null }> {
+  const res = await params.fetcher('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${params.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: params.from,
+      to: [params.to],
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    }),
+  });
+  const rawText = await res.text();
+  if (!res.ok) {
+    throw new Error(`Resend API error (${res.status}): ${rawText.slice(0, 240)}`);
+  }
+  const parsed = rawText ? (JSON.parse(rawText) as { id?: string }) : {};
+  return {
+    provider: 'resend',
+    status: 'sent',
+    messageId: parsed.id ?? null,
+  };
+}
+
 async function deliverViaConfiguredProvider(params: {
   to: string;
   subject: string;
   html: string;
   text: string;
   sender?: EmailSender;
+  fetcher?: typeof fetch;
 }): Promise<{ provider: string; status: 'sent' | 'logged'; messageId: string | null }> {
+  const fetcher = params.fetcher ?? fetch;
   const gmailUser = (process.env.GMAIL_USER || process.env.SMTP_USER)?.trim();
   const rawPass = (process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS)?.trim();
   const gmailPass = rawPass ? rawPass.replace(/\s+/g, '') : '';
-  const rawFrom = process.env.MAIL_FROM?.trim().replace(/^["']|["']$/g, '');
-  const fromAddress =
-    rawFrom || (gmailUser ? `Twiggy Genie <${gmailUser}>` : 'Twiggy Genie <no-reply@twiggy.local>');
+  const from = parseFromAddress(process.env.MAIL_FROM, gmailUser);
 
-  if (params.sender || (gmailUser && gmailPass)) {
-    if (params.sender) {
-      const result = await params.sender({
-        from: fromAddress,
-        to: params.to,
-        subject: params.subject,
-        html: params.html,
-        text: params.text,
-      });
-      return {
-        provider: 'gmail-smtp',
-        status: 'sent',
-        messageId: result?.messageId ?? null,
-      };
-    }
-
-    const smtpHost = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
-    const smtpPortRaw = Number(process.env.SMTP_PORT || '465');
-    const smtpPort = Number.isFinite(smtpPortRaw) && smtpPortRaw > 0 ? smtpPortRaw : 465;
-    const smtpSecure =
-      process.env.SMTP_SECURE !== undefined
-        ? process.env.SMTP_SECURE.trim().toLowerCase() === 'true'
-        : smtpPort === 465;
-
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpSecure,
-      auth: {
-        user: gmailUser,
-        pass: gmailPass,
-      },
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
-    });
-
-    const info = await transporter.sendMail({
-      from: fromAddress,
+  if (params.sender) {
+    const result = await params.sender({
+      from: from.formatted,
       to: params.to,
       subject: params.subject,
       html: params.html,
       text: params.text,
     });
-
     return {
       provider: 'gmail-smtp',
       status: 'sent',
-      messageId: info.messageId ?? null,
+      messageId: result?.messageId ?? null,
     };
   }
 
-  // Zero-config local / test outbox fallback (never breaks signup without Gmail SMTP env vars)
+  const gmailWebhookUrl = process.env.GMAIL_WEBHOOK_URL?.trim();
+  const brevoApiKey = process.env.BREVO_API_KEY?.trim();
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  const errors: Array<{ provider: string; message: string }> = [];
+
+  // HTTPS (port 443) providers first — Render free web services block outbound SMTP ports 25/465/587.
+  if (gmailWebhookUrl) {
+    try {
+      return await sendViaGmailWebhook({
+        webhookUrl: gmailWebhookUrl,
+        secret: process.env.GMAIL_WEBHOOK_SECRET?.trim(),
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+        fetcher,
+      });
+    } catch (err) {
+      errors.push({
+        provider: 'gmail-https',
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  if (brevoApiKey && (gmailUser || process.env.MAIL_FROM)) {
+    try {
+      return await sendViaBrevoApi({
+        apiKey: brevoApiKey,
+        senderName: from.name,
+        senderEmail: from.email,
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+        fetcher,
+      });
+    } catch (err) {
+      errors.push({
+        provider: 'brevo',
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  if (resendApiKey) {
+    try {
+      return await sendViaResendApi({
+        apiKey: resendApiKey,
+        from: process.env.MAIL_FROM?.trim() || 'Twiggy Genie <onboarding@resend.dev>',
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+        fetcher,
+      });
+    } catch (err) {
+      errors.push({
+        provider: 'resend',
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  if (gmailUser && gmailPass) {
+    try {
+      const smtpHost = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
+      const smtpPortRaw = Number(process.env.SMTP_PORT || '465');
+      const smtpPort = Number.isFinite(smtpPortRaw) && smtpPortRaw > 0 ? smtpPortRaw : 465;
+      const smtpSecure =
+        process.env.SMTP_SECURE !== undefined
+          ? process.env.SMTP_SECURE.trim().toLowerCase() === 'true'
+          : smtpPort === 465;
+
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpSecure,
+        auth: {
+          user: gmailUser,
+          pass: gmailPass,
+        },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+      });
+
+      const info = await transporter.sendMail({
+        from: from.formatted,
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+      });
+
+      return {
+        provider: 'gmail-smtp',
+        status: 'sent',
+        messageId: info.messageId ?? null,
+      };
+    } catch (err) {
+      errors.push({
+        provider: 'gmail-smtp',
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  if (errors.length > 0) {
+    const primary = errors[0];
+    const wrapped = new Error(primary.message) as Error & { providerName?: string };
+    wrapped.providerName = primary.provider;
+    throw wrapped;
+  }
+
+  // Zero-config local / test outbox fallback (never breaks signup without email env vars)
   if (process.env.NODE_ENV !== 'test') {
     console.log(`[TwiggyMail:log] Welcome email queued for ${params.to} — "${params.subject}"`);
   }
@@ -336,13 +557,14 @@ export async function sendWelcomeEmail(
       html,
       text,
       sender: options?.sender,
+      fetcher: options?.fetcher,
     });
     provider = delivered.provider;
     status = delivered.status;
     messageId = delivered.messageId;
   } catch (err) {
     status = 'failed';
-    provider = 'gmail-smtp';
+    provider = (err as { providerName?: string })?.providerName || 'gmail-smtp';
     errorMessage = err instanceof Error ? err.message : String(err);
     console.error(`[TwiggyMail:error] Welcome email failed for ${user.email}: ${errorMessage}`);
   }
