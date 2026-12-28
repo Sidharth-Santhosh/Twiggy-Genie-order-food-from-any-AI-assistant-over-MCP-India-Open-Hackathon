@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, ApiError } from '../lib/api';
+import { invalidateOrdersAndEmailsCache } from '../lib/cache';
 import { optimisticClearCart, optimisticUpdateQuantity } from '../lib/optimisticCart';
 import type { OrderPreviewResult, OrderView } from '../types';
 
@@ -102,6 +103,7 @@ export function CartPage() {
       setPlacedOrder(res.order);
       setPreview(null);
       setConfirmHighValue(false);
+      invalidateOrdersAndEmailsCache(user?.id);
       await refreshCart();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Order placement failed.');

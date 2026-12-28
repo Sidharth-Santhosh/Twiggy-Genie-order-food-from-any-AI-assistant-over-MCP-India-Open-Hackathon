@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Activity,
+  AlertCircle,
   Check,
+  Code2,
   Copy,
   History,
   KeyRound,
@@ -11,7 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { api, API_BASE, getStoredToken } from '../lib/api';
+import { api, API_BASE, getStoredToken, type McpToolSummary } from '../lib/api';
 import {
   clearSafetyDependentCaches,
   dedupeFetch,
@@ -52,6 +55,11 @@ export function ProfilePage() {
     () => getCached<EmailLogSnapshot[]>(scope, 'emails') ?? []
   );
   const [copied, setCopied] = useState(false);
+  const [copiedConfig, setCopiedConfig] = useState(false);
+  const [mcpTesting, setMcpTesting] = useState(false);
+  const [mcpTools, setMcpTools] = useState<McpToolSummary[] | null>(null);
+  const [mcpLatencyMs, setMcpLatencyMs] = useState<number | null>(null);
+  const [mcpError, setMcpError] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -111,12 +119,56 @@ export function ProfilePage() {
 
   const token = getStoredToken() ?? '';
   const mcpEndpoint = `${API_BASE || 'http://localhost:4000'}/mcp`;
+  const maskedToken =
+    token.length > 28 ? `${token.slice(0, 14)}...${token.slice(-8)}` : token || '<YOUR_MCP_TOKEN>';
+
+  const buildMcpConfigJson = (bearerToken: string) =>
+    JSON.stringify(
+      {
+        mcpServers: {
+          'twiggy-genie': {
+            url: mcpEndpoint,
+            headers: {
+              Authorization: `Bearer ${bearerToken}`,
+            },
+          },
+        },
+      },
+      null,
+      2
+    );
+
+  const mcpConfigJson = buildMcpConfigJson(token || '<YOUR_MCP_TOKEN>');
+  const mcpConfigPreview = buildMcpConfigJson(maskedToken);
 
   const copyToken = () => {
     if (!token) return;
     navigator.clipboard.writeText(token);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const copyMcpConfig = () => {
+    if (!token) return;
+    navigator.clipboard.writeText(mcpConfigJson);
+    setCopiedConfig(true);
+    setTimeout(() => setCopiedConfig(false), 2000);
+  };
+
+  const handleTestLiveMcp = async () => {
+    setMcpTesting(true);
+    setMcpError(null);
+    try {
+      const result = await api.testMcpTools();
+      setMcpTools(result.tools);
+      setMcpLatencyMs(result.latency_ms);
+    } catch (err) {
+      setMcpTools(null);
+      setMcpLatencyMs(null);
+      setMcpError(err instanceof Error ? err.message : 'Failed to verify live /mcp server.');
+    } finally {
+      setMcpTesting(false);
+    }
   };
 
   return (
@@ -302,25 +354,102 @@ export function ProfilePage() {
         <div className="space-y-6 lg:col-span-5">
           {/* External AI / MCP Client Integration */}
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-[#233A2B] dark:bg-[#122017]">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#1E6F3D] dark:text-[#6EE79D]">
-              <KeyRound className="h-4 w-4" />
-              Order From Any AI Assistant (MCP)
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#1E6F3D] dark:text-[#6EE79D]">
+                <KeyRound className="h-4 w-4" />
+                Order From Any AI Assistant (MCP)
+              </div>
+              <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                Streamable HTTP
+              </span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-[#9BB5A4]">
-              Connect Claude Desktop, Cursor, or MCP Inspector using this Streamable HTTP endpoint
-              and your personal access token:
+              Connect Claude Desktop, Cursor, or MCP Inspector directly with your live endpoint and
+              personal Bearer token, or verify all 8 MCP tools live below:
             </p>
-            <div className="mt-3 rounded-xl border border-slate-200 bg-[#F2F7F3] p-3 font-mono text-xs text-[#152218] dark:border-[#233A2B] dark:bg-[#0E1A12] dark:text-[#ECF5EE]">
+            <div className="mt-3 rounded-xl border border-slate-200 bg-[#F2F7F3] p-3 font-mono text-xs text-[#152218] break-all dark:border-[#233A2B] dark:bg-[#0E1A12] dark:text-[#ECF5EE]">
               {mcpEndpoint}
             </div>
+
+            <div className="mt-3 rounded-xl border border-slate-200 bg-[#F8FBF8] p-3 dark:border-[#233A2B] dark:bg-[#0E1A12]">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-[#9BB5A4]">
+                <span className="inline-flex items-center gap-1.5">
+                  <Code2 className="h-3.5 w-3.5 text-[#1E6F3D] dark:text-[#6EE79D]" />
+                  mcpServers JSON Config (Cursor / Claude)
+                </span>
+                <span className="font-mono text-[10px] text-slate-400 dark:text-[#6D8B77]">
+                  Token unmasked on copy
+                </span>
+              </div>
+              <pre className="mt-2 overflow-x-auto font-mono text-[11px] leading-relaxed text-[#152218] dark:text-[#C8DDD0]">
+                {mcpConfigPreview}
+              </pre>
+            </div>
+
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={copyMcpConfig}
+                disabled={!token}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1E6F3D] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#16572F] disabled:opacity-60 dark:bg-[#238649] dark:hover:bg-[#1D723D]"
+              >
+                {copiedConfig ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copiedConfig ? 'Copied MCP Config!' : 'Copy Cursor / Claude MCP Config'}
+              </button>
+              <button
+                type="button"
+                onClick={copyToken}
+                disabled={!token}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#1E6F3D]/40 bg-[#E7F3EA] px-4 py-2.5 text-xs font-bold text-[#1E6F3D] transition hover:bg-[#D7EBDC] disabled:opacity-60 dark:border-[#2A5339] dark:bg-[#183824] dark:text-[#6EE79D] dark:hover:bg-[#1F472E]"
+              >
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? 'Copied Bearer Token' : 'Copy Bearer Token'}
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={copyToken}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#1E6F3D]/40 bg-[#E7F3EA] px-4 py-2.5 text-xs font-bold text-[#1E6F3D] hover:bg-[#D7EBDC] dark:border-[#2A5339] dark:bg-[#183824] dark:text-[#6EE79D] dark:hover:bg-[#1F472E]"
+              onClick={handleTestLiveMcp}
+              disabled={mcpTesting || !token}
+              className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-[#152218] transition hover:bg-[#F2F7F3] disabled:opacity-60 dark:border-[#2A5339] dark:bg-[#0E1A12] dark:text-[#ECF5EE] dark:hover:bg-[#16291D]"
             >
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              {copied ? 'Copied Access Token' : 'Copy MCP Access Token'}
+              <Activity className={`h-4 w-4 text-[#1E6F3D] dark:text-[#6EE79D] ${mcpTesting ? 'animate-pulse' : ''}`} />
+              {mcpTesting ? 'Testing Live /mcp Endpoint...' : 'Test Live /mcp Tools'}
             </button>
+
+            {mcpTools && (
+              <div className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs dark:border-emerald-700 dark:bg-emerald-950/60">
+                <div className="flex items-center justify-between gap-2 font-bold text-emerald-900 dark:text-emerald-200">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
+                    {mcpTools.length} MCP tools verified live
+                  </span>
+                  {mcpLatencyMs !== null && (
+                    <span className="font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
+                      {mcpLatencyMs} ms
+                    </span>
+                  )}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {mcpTools.map((tool) => (
+                    <span
+                      key={tool.name}
+                      title={tool.description ?? tool.title ?? tool.name}
+                      className="rounded-lg border border-emerald-200 bg-white/90 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-[#0E1A12] dark:text-emerald-300"
+                    >
+                      {tool.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {mcpError && (
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-800 dark:border-red-800 dark:bg-red-950/60 dark:text-red-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{mcpError}</span>
+              </div>
+            )}
           </div>
 
           {/* Preference Memory */}
@@ -356,15 +485,16 @@ export function ProfilePage() {
             )}
           </div>
 
-          {/* Automated Account Emails */}
+          {/* Automated Account & Order Emails */}
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs dark:border-[#233A2B] dark:bg-[#122017]">
             <div className="flex items-center gap-2 text-sm font-bold text-[#152218] dark:text-[#ECF5EE]">
               <MailCheck className="h-4 w-4 text-[#1E6F3D] dark:text-[#6EE79D]" />
-              Account Welcome Emails
+              Account & Order Emails
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-[#9BB5A4]">
-              Automated onboarding emails sent to <span className="font-mono">{user?.email}</span>{' '}
-              with your safety & delivery setup.
+              Automated welcome & order receipt emails sent to{' '}
+              <span className="font-mono">{user?.email}</span> with your safety profile and live
+              tracking links.
             </p>
 
             {emailLogs.length > 0 ? (
@@ -398,7 +528,8 @@ export function ProfilePage() {
               </div>
             ) : (
               <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-[#233A2B] dark:text-[#9BB5A4]">
-                Welcome emails are triggered automatically on new account registration.
+                Welcome and order confirmation emails appear here after registration or placing an
+                order.
               </div>
             )}
           </div>

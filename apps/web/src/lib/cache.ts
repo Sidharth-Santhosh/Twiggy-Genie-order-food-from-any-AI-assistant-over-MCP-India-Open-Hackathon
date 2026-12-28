@@ -140,6 +140,23 @@ export function clearSafetyDependentCaches(userId?: string | null): void {
   }
 }
 
+export function invalidateOrdersAndEmailsCache(userId?: string | null): void {
+  const scope = scopeForUser(userId);
+  const targets = [
+    fullKey(scope, 'orders'),
+    fullKey(scope, 'emails'),
+    fullKey(scope, 'preferences'),
+  ];
+  for (const key of targets) {
+    memoryCache.delete(key);
+    try {
+      sessionStorage.removeItem(`${STORAGE_PREFIX}${key}`);
+    } catch {
+      // ignore
+    }
+  }
+}
+
 export function clearAllUserCaches(): void {
   memoryCache.clear();
   inFlight.clear();

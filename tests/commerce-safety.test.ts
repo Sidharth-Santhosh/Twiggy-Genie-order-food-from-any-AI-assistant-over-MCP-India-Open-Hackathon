@@ -5,6 +5,7 @@ import { createDatabase, importDataset, type DatabaseClient } from '@twiggy/data
 import {
   addToCart,
   authenticateBearerToken,
+  buildOrderReceiptEmail,
   buildWelcomeEmail,
   cancelOrder,
   CommerceError,
@@ -17,6 +18,7 @@ import {
   placeOrder,
   previewOrder,
   searchRestaurants,
+  sendOrderReceiptEmail,
   sendWelcomeEmail,
   signupUser,
   trackOrder,
@@ -468,5 +470,72 @@ describe('Twiggy Commerce & Safety Engine', () => {
     else delete process.env.GMAIL_WEBHOOK_URL;
     if (prevWebhookSecret) process.env.GMAIL_WEBHOOK_SECRET = prevWebhookSecret;
     else delete process.env.GMAIL_WEBHOOK_SECRET;
+  });
+
+  it('sends itemized order receipt emails with live track link on placeOrder and prevents duplicates', async () => {
+    const diner = await signupUser(
+      db,
+      {
+        email: 'receipt.diner@example.com',
+        password: 'Password123!',
+        name: 'Riya Sharma',
+        city: 'Bengaluru',
+        diet: 'veg',
+        allergens: ['peanut'],
+        default_budget: 600,
+      },
+      { waitForEmail: true }
+    );
+
+    await addToCart(db, diner.user, { dish_id: 'D0001', quantity: 1 });
+    const prev = await previewOrder(db, diner.user);
+
+    const prevWebhookUrl = process.env.GMAIL_WEBHOOK_URL;
+    process.env.GMAIL_WEBHOOK_URL = 'https://script.google.com/macros/s/receipt-hook/exec';
+
+    const sentReceipts: Array<{ to: string; subject: string; html: string; text: string }> = [];
+    const fakeReceiptFetch = (async (_url: unknown, init?: RequestInit) => {
+      const payload = JSON.parse(String(init?.body ?? '{}')) as {
+        to: string;
+        subject: string;
+        html: string;
+        text: string;
+      };
+      sentReceipts.push(payload);
+      return new Response(JSON.stringify({ ok: true, messageId: 'gmail-receipt-101' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }) as unknown as typeof fetch;
+
+    const order = await placeOrder(
+      db,
+      diner.user,
+      { confirmation_id: prev.confirmation_id },
+      { waitForEmail: true, emailFetcher: fakeReceiptFetch }
+    );
+
+    assert.equal(sentReceipts.length, 1);
+    assert.equal(sentReceipts[0].to, 'receipt.diner@example.com');
+    assert.ok(sentReceipts[0].subject.includes(order.id));
+    assert.ok(sentReceipts[0].html.includes('/orders'));
+    assert.ok(sentReceipts[0].text.includes(`Total: ₹${order.pricing.total}`));
+
+    const built = buildOrderReceiptEmail(diner.user, order, { appUrl: 'https://twiggy.example' });
+    assert.ok(built.html.includes('https://twiggy.example/orders'));
+
+    // Re-calling sendOrderReceiptEmail for the same order ID must deduplicate
+    await sendOrderReceiptEmail(db, diner.user, order, { fetcher: fakeReceiptFetch });
+    assert.equal(sentReceipts.length, 1);
+
+    const logs = await listUserEmailLogs(db, diner.user.id);
+    const receiptLog = logs.find((l) => l.template === `order_receipt:${order.id}`);
+    assert.ok(receiptLog);
+    assert.equal(receiptLog.status, 'sent');
+    assert.equal(receiptLog.provider, 'gmail-https');
+    assert.equal(receiptLog.provider_message_id, 'gmail-receipt-101');
+
+    if (prevWebhookUrl) process.env.GMAIL_WEBHOOK_URL = prevWebhookUrl;
+    else delete process.env.GMAIL_WEBHOOK_URL;
   });
 });

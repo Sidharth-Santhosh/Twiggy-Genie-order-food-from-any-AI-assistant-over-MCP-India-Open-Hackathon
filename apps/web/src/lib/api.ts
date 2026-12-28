@@ -74,6 +74,12 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+export interface McpToolSummary {
+  name: string;
+  title?: string;
+  description?: string;
+}
+
 export const api = {
   signup(body: {
     email: string;
@@ -324,5 +330,72 @@ export const api = {
         else if (eventName === 'error') throw new ApiError(500, 'STREAM_ERROR', payload.error);
       }
     }
+  },
+
+  async testMcpTools(): Promise<{
+    tools: McpToolSummary[];
+    latency_ms: number;
+    endpoint: string;
+  }> {
+    const token = getStoredToken();
+    if (!token) {
+      throw new ApiError(401, 'MISSING_TOKEN', 'Sign in first to obtain a Bearer token for /mcp.');
+    }
+
+    const endpoint = `${API_BASE}/mcp`;
+    const startedAt = performance.now();
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: Date.now(),
+        method: 'tools/list',
+        params: {},
+      }),
+    });
+
+    const rawText = await res.text();
+    let payload: {
+      result?: { tools?: McpToolSummary[] };
+      error?: { code?: number | string; message?: string };
+    } = {};
+
+    try {
+      payload = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      const dataLines = rawText
+        .split('\n')
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).trim())
+        .filter(Boolean);
+      const lastLine = dataLines[dataLines.length - 1];
+      if (lastLine) {
+        payload = JSON.parse(lastLine);
+      }
+    }
+
+    if (!res.ok || payload.error) {
+      throw new ApiError(
+        res.status || 500,
+        String(payload.error?.code ?? `HTTP_${res.status}`),
+        payload.error?.message ?? `MCP endpoint returned HTTP ${res.status}`
+      );
+    }
+
+    const tools = payload.result?.tools ?? [];
+    if (tools.length === 0) {
+      throw new ApiError(502, 'EMPTY_MCP_TOOLS', 'Connected to /mcp, but no tools were returned.');
+    }
+
+    return {
+      tools,
+      latency_ms: Math.max(1, Math.round(performance.now() - startedAt)),
+      endpoint: API_BASE ? endpoint : `${window.location.origin}/mcp`,
+    };
   },
 };

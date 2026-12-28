@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { DatabaseClient } from '@twiggy/database';
-import type { UserProfile } from '@twiggy/shared';
+import type { OrderView, UserProfile } from '@twiggy/shared';
 import nodemailer from 'nodemailer';
 
 export interface EmailLogRecord {
@@ -515,18 +515,23 @@ async function deliverViaConfiguredProvider(params: {
     throw wrapped;
   }
 
-  // Zero-config local / test outbox fallback (never breaks signup without email env vars)
+  // Zero-config local / test outbox fallback (never breaks signup/order without email env vars)
   if (process.env.NODE_ENV !== 'test') {
-    console.log(`[TwiggyMail:log] Welcome email queued for ${params.to} — "${params.subject}"`);
+    console.log(`[TwiggyMail:log] Email queued for ${params.to} — "${params.subject}"`);
   }
   return { provider: 'log', status: 'logged', messageId: null };
 }
 
-export async function sendWelcomeEmail(
-  db: DatabaseClient,
-  user: UserProfile,
-  options?: SendWelcomeEmailOptions
-): Promise<EmailLogRecord | null> {
+async function dispatchAndLogEmail(params: {
+  db: DatabaseClient;
+  user: UserProfile;
+  template: string;
+  subject: string;
+  html: string;
+  text: string;
+  options?: Pick<SendWelcomeEmailOptions, 'sender' | 'fetcher'>;
+}): Promise<EmailLogRecord | null> {
+  const { db, user, template, subject, html, text, options } = params;
   if (user.is_eval_user || user.email.endsWith('@eval.twiggy.local')) {
     return null;
   }
@@ -534,17 +539,12 @@ export async function sendWelcomeEmail(
   await ensureEmailLogsTable(db);
 
   const existing = await db.query<EmailLogRecord>(
-    `SELECT * FROM email_logs WHERE user_id = $1 AND template = 'welcome' LIMIT 1`,
-    [user.id]
+    `SELECT * FROM email_logs WHERE user_id = $1 AND template = $2 LIMIT 1`,
+    [user.id, template]
   );
   if (existing.rows.length > 0 && existing.rows[0].status !== 'failed') {
     return existing.rows[0];
   }
-
-  const { subject, html, text } = buildWelcomeEmail(user, {
-    signupMethod: options?.signupMethod,
-    appUrl: options?.appUrl,
-  });
 
   const logId = existing.rows[0]?.id ?? crypto.randomUUID();
   let provider = 'log';
@@ -568,12 +568,12 @@ export async function sendWelcomeEmail(
     status = 'failed';
     provider = (err as { providerName?: string })?.providerName || 'gmail-smtp';
     errorMessage = err instanceof Error ? err.message : String(err);
-    console.error(`[TwiggyMail:error] Welcome email failed for ${user.email}: ${errorMessage}`);
+    console.error(`[TwiggyMail:error] ${template} email failed for ${user.email}: ${errorMessage}`);
   }
 
   const saved = await db.query<EmailLogRecord>(
     `INSERT INTO email_logs (id, user_id, recipient_email, template, subject, provider, status, provider_message_id, error_message)
-     VALUES ($1, $2, $3, 'welcome', $4, $5, $6, $7, $8)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      ON CONFLICT (user_id, template) DO UPDATE
        SET provider = EXCLUDED.provider,
            status = EXCLUDED.status,
@@ -581,10 +581,187 @@ export async function sendWelcomeEmail(
            error_message = EXCLUDED.error_message,
            created_at = NOW()
      RETURNING *`,
-    [logId, user.id, user.email, subject, provider, status, messageId, errorMessage]
+    [logId, user.id, user.email, template, subject, provider, status, messageId, errorMessage]
   );
 
   return saved.rows[0];
+}
+
+export async function sendWelcomeEmail(
+  db: DatabaseClient,
+  user: UserProfile,
+  options?: SendWelcomeEmailOptions
+): Promise<EmailLogRecord | null> {
+  const { subject, html, text } = buildWelcomeEmail(user, {
+    signupMethod: options?.signupMethod,
+    appUrl: options?.appUrl,
+  });
+  return dispatchAndLogEmail({
+    db,
+    user,
+    template: 'welcome',
+    subject,
+    html,
+    text,
+    options,
+  });
+}
+
+export function buildOrderReceiptEmail(
+  user: UserProfile,
+  order: OrderView,
+  options?: { appUrl?: string }
+): { subject: string; html: string; text: string } {
+  const appUrl = resolveAppUrl(options?.appUrl);
+  const trackUrl = `${appUrl}/orders`;
+  const workspaceUrl = `${appUrl}/workspace`;
+
+  const firstName = user.name.trim().split(/\s+/)[0] || 'there';
+  const safeAppUrl = escapeHtml(appUrl);
+  const safeTrackUrl = escapeHtml(trackUrl);
+  const safeName = escapeHtml(user.name);
+  const safeOrderId = escapeHtml(order.id);
+  const safeRestaurant = escapeHtml(order.restaurant_name);
+  const safeCity = escapeHtml(order.restaurant_city);
+  const safeAddress = escapeHtml(order.delivery_address);
+  const etaSummary = `~${order.eta.eta_minutes} mins (${order.eta.prep_minutes}m prep + ${order.eta.travel_minutes}m travel)`;
+  const deliveryFeeLabel =
+    order.pricing.delivery_fee === 0 ? 'FREE' : `₹${order.pricing.delivery_fee}`;
+
+  const subject = `Order Confirmed (${order.id}) — ${order.restaurant_name} | Twiggy Genie`;
+
+  const itemRowsHtml = order.items
+    .map(
+      (item) => `
+        <tr>
+          <td style="padding:8px 0;border-bottom:1px solid #E6EFE9;color:#152218;">
+            <strong>${item.quantity}&times;</strong> ${escapeHtml(item.name)}
+          </td>
+          <td style="padding:8px 0;border-bottom:1px solid #E6EFE9;text-align:right;color:#152218;font-family:monospace;">
+            ₹${item.line_total}
+          </td>
+        </tr>`
+    )
+    .join('');
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#F2F7F3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#152218;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#FFFFFF;border:1px solid #DDE8E0;border-radius:20px;overflow:hidden;">
+    <tr>
+      <td style="background:linear-gradient(135deg,#1B5E34,#1E6F3D);padding:26px 32px;color:#FFFFFF;">
+        <table role="presentation" cellspacing="0" cellpadding="0" style="margin-bottom:10px;">
+          <tr>
+            <td style="vertical-align:middle;padding-right:10px;">
+              <img src="${safeAppUrl}/logo.png?v=4" alt="Twiggy Genie" width="60" height="36" style="display:block;border-radius:9px;border:1px solid rgba(255,255,255,0.25);" />
+            </td>
+            <td style="vertical-align:middle;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#BCE5C9;">
+              ORDER RECEIPT &bull; ${safeOrderId}
+            </td>
+          </tr>
+        </table>
+        <h1 style="margin:0;font-size:22px;line-height:1.25;font-weight:800;color:#FFFFFF;">
+          Order Confirmed, ${escapeHtml(firstName)}!
+        </h1>
+        <p style="margin:6px 0 0;font-size:14px;color:#E2F4E8;">
+          ${safeRestaurant} (${safeCity}) &bull; ETA ${escapeHtml(etaSummary)}
+        </p>
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding:26px 32px;">
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#243529;">
+          Hi ${safeName}, your order <strong>${safeOrderId}</strong> has been confirmed with deterministic dietary and allergen checks enforced.
+        </p>
+
+        <div style="background:#F2F7F3;border:1px solid #D4E4D8;border-radius:14px;padding:16px 18px;margin-bottom:18px;font-size:13px;">
+          <div><strong>Delivering to:</strong> ${safeAddress}</div>
+          <div style="margin-top:4px;"><strong>Estimated Arrival:</strong> ${escapeHtml(etaSummary)}</div>
+        </div>
+
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
+          ${itemRowsHtml}
+          <tr>
+            <td style="padding:10px 0 4px;color:#55685B;">Item Subtotal</td>
+            <td style="padding:10px 0 4px;text-align:right;font-family:monospace;">₹${order.pricing.subtotal}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0;color:#55685B;">Delivery Fee</td>
+            <td style="padding:4px 0;text-align:right;font-family:monospace;">${escapeHtml(deliveryFeeLabel)}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 0 10px;border-bottom:1px solid #D4E4D8;color:#55685B;">Taxes (5% GST)</td>
+            <td style="padding:4px 0 10px;border-bottom:1px solid #D4E4D8;text-align:right;font-family:monospace;">₹${order.pricing.taxes}</td>
+          </tr>
+          <tr>
+            <td style="padding:12px 0 0;font-size:15px;font-weight:800;color:#152218;">Total</td>
+            <td style="padding:12px 0 0;text-align:right;font-size:16px;font-weight:800;color:#1E6F3D;font-family:monospace;">₹${order.pricing.total}</td>
+          </tr>
+        </table>
+
+        <div style="text-align:center;margin:24px 0 16px;">
+          <a href="${safeTrackUrl}" style="display:inline-block;background:#1E6F3D;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:14px;padding:13px 26px;border-radius:999px;margin:4px 6px;">
+            Track Live Order &rarr;
+          </a>
+          <a href="${escapeHtml(workspaceUrl)}" style="display:inline-block;background:#E7F3EA;color:#1E6F3D;border:1px solid #C8E1CF;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:999px;margin:4px 6px;">
+            Open Concierge
+          </a>
+        </div>
+
+        <p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #E6EFE9;font-size:12px;line-height:1.5;color:#55685B;">
+          <strong>Live Tracker:</strong> <a href="${safeTrackUrl}" style="color:#1E6F3D;">${safeTrackUrl}</a><br />
+          Shared-kitchen cross-contamination cannot be ruled out unless certified by the restaurant.
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    `Order Confirmed (${order.id}) — ${order.restaurant_name} (${order.restaurant_city})`,
+    `Delivering to: ${order.delivery_address}`,
+    `Estimated Arrival: ${etaSummary}`,
+    '',
+    'Items:',
+    ...order.items.map((i) => `- ${i.quantity}x ${i.name}: ₹${i.line_total}`),
+    '',
+    `Subtotal: ₹${order.pricing.subtotal}`,
+    `Delivery Fee: ${deliveryFeeLabel}`,
+    `Taxes (5% GST): ₹${order.pricing.taxes}`,
+    `Total: ₹${order.pricing.total}`,
+    '',
+    `Track Live Order: ${trackUrl}`,
+    `Open Concierge: ${workspaceUrl}`,
+  ].join('\n');
+
+  return { subject, html, text };
+}
+
+export async function sendOrderReceiptEmail(
+  db: DatabaseClient,
+  user: UserProfile,
+  order: OrderView,
+  options?: Pick<SendWelcomeEmailOptions, 'appUrl' | 'sender' | 'fetcher'>
+): Promise<EmailLogRecord | null> {
+  const { subject, html, text } = buildOrderReceiptEmail(user, order, {
+    appUrl: options?.appUrl,
+  });
+  return dispatchAndLogEmail({
+    db,
+    user,
+    template: `order_receipt:${order.id}`,
+    subject,
+    html,
+    text,
+    options,
+  });
 }
 
 export async function listUserEmailLogs(

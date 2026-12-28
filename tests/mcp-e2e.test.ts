@@ -41,6 +41,46 @@ describe('Remote MCP Server Streamable HTTP E2E', () => {
     assert.equal(res.status, 401);
   });
 
+  it('answers stateless JSON-RPC tools/list requests with all 8 MCP tools', async () => {
+    const tokenRes = await fetch(`${baseUrl}/api/eval/token`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        diet: 'veg',
+        allergens: ['peanut'],
+        city: 'Bengaluru',
+        budget: 400,
+      }),
+    });
+    assert.equal(tokenRes.status, 201);
+    const { token } = (await tokenRes.json()) as { token: string };
+
+    const res = await fetch(`${baseUrl}/mcp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 42, method: 'tools/list', params: {} }),
+    });
+    assert.equal(res.status, 200);
+    const payload = (await res.json()) as {
+      result?: { tools?: Array<{ name: string }> };
+    };
+    const names = (payload.result?.tools ?? []).map((t) => t.name).sort();
+    assert.deepEqual(names, [
+      'add_to_cart',
+      'cancel_order',
+      'get_menu',
+      'place_order',
+      'preview_order',
+      'search_restaurants',
+      'track_order',
+      'view_cart',
+    ]);
+  });
+
   it('issues /api/eval/token and runs full ordering flow over official MCP Client', async () => {
     const tokenRes = await fetch(`${baseUrl}/api/eval/token`, {
       method: 'POST',

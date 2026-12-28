@@ -20,6 +20,7 @@ import {
   type UserProfile,
 } from '@twiggy/shared';
 import { viewCart } from './cart.js';
+import { sendOrderReceiptEmail, type EmailSender } from './email.js';
 import { CommerceError } from './errors.js';
 
 export const orderEvents = new EventEmitter();
@@ -280,7 +281,8 @@ export async function placeOrder(
     confirmation_id: string;
     confirm_high_value?: boolean;
     allow_budget_override?: boolean;
-  }
+  },
+  options?: { waitForEmail?: boolean; emailSender?: EmailSender; emailFetcher?: typeof fetch }
 ): Promise<OrderView> {
   const confirmationId = params.confirmation_id?.trim();
   if (!confirmationId) {
@@ -452,6 +454,17 @@ export async function placeOrder(
   });
 
   orderEvents.emit(`order:${user.id}`, view);
+
+  const mailPromise = sendOrderReceiptEmail(db, user, view, {
+    sender: options?.emailSender,
+    fetcher: options?.emailFetcher,
+  }).catch(() => null);
+  if (options?.waitForEmail) {
+    await mailPromise;
+  } else {
+    void mailPromise;
+  }
+
   return view;
 }
 

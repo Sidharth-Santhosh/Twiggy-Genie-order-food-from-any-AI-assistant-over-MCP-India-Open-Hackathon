@@ -17,6 +17,7 @@ import {
   getCachedConversations,
   getCachedMenu,
   getCachedMessages,
+  invalidateOrdersAndEmailsCache,
   setCachedMessages,
 } from '../lib/cache';
 import {
@@ -502,6 +503,7 @@ export function WorkspacePage() {
       setPlacedOrder(res.order);
       setPreview(null);
       setConfirmHighValue(false);
+      invalidateOrdersAndEmailsCache(user?.id);
       await refreshCart();
     } catch (err) {
       setCartError(err instanceof ApiError ? err.message : 'Order placement failed.');
