@@ -52,6 +52,7 @@ async function ensureEmailLogsTable(db: DatabaseClient): Promise<void> {
       UNIQUE(user_id, template)
     )
   `);
+  await db.query(`ALTER TABLE email_logs ENABLE ROW LEVEL SECURITY`).catch(() => {});
   ensuredDbs.add(db);
 }
 

@@ -159,3 +159,53 @@ CREATE TABLE IF NOT EXISTS email_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_email_logs_user_id ON email_logs(user_id);
+
+-- Lock down Supabase PostgREST exposure: our backend connects as the table owner/postgres role
+-- via DATABASE_URL, so enabling RLS + revoking anon/authenticated PostgREST access blocks all
+-- unauthenticated Data API reads/writes while leaving the Express API & MCP server unaffected.
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE auth_tokens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE restaurants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE dishes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE carts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cart_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE order_confirmations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE conversation_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE email_logs ENABLE ROW LEVEL SECURITY;
+
+DO $rls$
+DECLARE
+  tbl TEXT;
+  protected_tables TEXT[] := ARRAY[
+    'users',
+    'auth_tokens',
+    'restaurants',
+    'dishes',
+    'carts',
+    'cart_items',
+    'order_confirmations',
+    'orders',
+    'conversations',
+    'conversation_messages',
+    'email_logs'
+  ];
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE ALL ON TABLE users, auth_tokens, restaurants, dishes, carts, cart_items, order_confirmations, orders, conversations, conversation_messages, email_logs FROM anon;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    REVOKE ALL ON TABLE users, auth_tokens, restaurants, dishes, carts, cart_items, order_confirmations, orders, conversations, conversation_messages, email_logs FROM authenticated;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    FOREACH tbl IN ARRAY protected_tables LOOP
+      EXECUTE format('DROP POLICY IF EXISTS backend_service_role_only ON %I', tbl);
+      EXECUTE format(
+        'CREATE POLICY backend_service_role_only ON %I FOR ALL TO service_role USING (true) WITH CHECK (true)',
+        tbl
+      );
+    END LOOP;
+  END IF;
+END
+$rls$;
